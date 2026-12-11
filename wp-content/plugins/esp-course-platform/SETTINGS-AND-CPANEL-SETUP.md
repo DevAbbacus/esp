@@ -301,7 +301,7 @@ All settings are under **Course Platform** in the admin menu. Secrets are stored
 | Default currency | EUR | The currency for new packages (must be supported by PayPal). |
 | Allow customer registration | On | Off = only admins create customer accounts. |
 | Package content policy | Buyers see the current video list | Changes to a package apply to existing buyers. |
-| Private storage directory | (empty) | Leave empty when `ESPCP_PRIVATE_DIR` is set in wp-config.php (recommended). Must be outside `public_html`. |
+| Private storage directory | (empty) | Leave empty when `ESPCP_PRIVATE_DIR` is set in wp-config.php (recommended). Best outside `public_html`. Inside `wp-content/uploads` is allowed on Apache/LiteSpeed when System Status confirms browsers get 403 (Part H5). |
 | Delete all data on uninstall | Off | **Keep off.** When on, deleting the plugin erases orders, invoices and access records. |
 
 ### C2. Streaming & Security
@@ -670,4 +670,46 @@ curl -s -o /dev/null -w "%{http_code}\n" https://example.com/cp-media/0000000000
 
 - Each segment request starts PHP (plugins load, no page is built). That's fine for tens of viewers at once. For hundreds, move to NGINX or mod_xsendfile, where nothing else changes: switch the Media delivery method and the same files and cookies are used.
 - Long conversions run in the cron worker (PHP CLI), not in the website. If the host kills long CLI processes, lower **Threads** or ask the host to allow them.
+
+### H5. Private storage inside wp-content/uploads
+
+The safest place for private files is **outside** the website folder (the default: `esp-cp-private` next to the WordPress folder). If you want them in `wp-content/uploads/esp-cp-private` instead (for example so backup or migration plugins that copy `uploads` include the videos), the plugin allows it on **Apache and LiteSpeed**, where `.htaccess` files are obeyed.
+
+**How it stays private**
+- The plugin writes this `.htaccess` in the folder (and rewrites it if it's changed or missing):
+  ```apache
+  # ESP Course Platform: private files. Nothing here may be served to browsers.
+  <IfModule mod_authz_core.c>
+  	Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+  	Order deny,allow
+  	Deny from all
+  </IfModule>
+  ```
+- Every file and sub-folder (`sources`, `hls`, `keys`, `invoices`, `secret`, …) then returns **403** to browsers. Customers still watch videos, because those go through `/cp-media/…` after the cookie check, never through this folder.
+- Only you can reach the files: over SFTP, SSH or cPanel File Manager.
+
+**Set it up**
+1. Put this in `wp-config.php`, above `/* That's all, stop editing! */` (or enter the same path in **Settings → Private storage directory**):
+   ```php
+   define( 'ESPCP_PRIVATE_DIR', __DIR__ . '/wp-content/uploads/esp-cp-private' );
+   ```
+2. If files already exist in the old folder, move its **contents** (not the old `.htaccess`) into the new one over SSH:
+   ```bash
+   mkdir -p ~/esp.mintbig.com/wp-content/uploads/esp-cp-private
+   rsync -a --exclude .htaccess ~/esp-cp-private/ ~/esp.mintbig.com/wp-content/uploads/esp-cp-private/
+   ```
+   Keep `secret/media.key`: without it, every open player has to reload once.
+3. Open **System Status**. The row **"Private storage blocked from the web (live check)"** must show ✓. The plugin puts a random test file in the folder, asks the site for it, and expects it to be refused.
+4. Check by hand in a private window. Both must show **403 Forbidden**:
+   ```
+   https://example.com/wp-content/uploads/esp-cp-private/.htaccess
+   https://example.com/wp-content/uploads/esp-cp-private/secret/media.key
+   ```
+
+**When it is not safe**
+- **NGINX-only servers** ignore `.htaccess`, so the files would be public. System Status then shows **EXPOSED** and blocks go-live. Use a folder outside the website instead.
+- Plugins that **copy or sync `uploads` somewhere public** (CDN / S3 offload, image optimisers that rewrite files) must exclude `esp-cp-private`.
+- Backups of `uploads` now contain the videos **and the encryption keys**. Keep backups private.
 

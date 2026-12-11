@@ -24,6 +24,11 @@ final class Storage {
 
 	public const SUBDIRS = array( 'sources', 'hls', 'keys', 'thumbs', 'invoices', 'tmp', 'tmp/uploads', 'tmp/work', 'secret' );
 
+	/** Deny-all rules for Apache 2.2/2.4 and LiteSpeed, written to the private root. */
+	public const HTACCESS = "# ESP Course Platform: private files. Nothing here may be served to browsers.\n"
+		. "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n"
+		. "<IfModule !mod_authz_core.c>\n\tOrder deny,allow\n\tDeny from all\n</IfModule>\n";
+
 	/** Absolute private root without trailing slash. */
 	public static function root(): string {
 		if ( defined( 'ESPCP_PRIVATE_DIR' ) && ESPCP_PRIVATE_DIR ) {
@@ -68,8 +73,8 @@ final class Storage {
 		@chmod( $root, 0750 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		@chmod( $root . '/secret', 0700 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		@chmod( $root . '/keys', self::shared_read() ? 0750 : 0700 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		if ( ! file_exists( $root . '/.htaccess' ) ) {
-			file_put_contents( $root . '/.htaccess', "Require all denied\nDeny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( ! is_file( $root . '/.htaccess' ) || self::HTACCESS !== (string) file_get_contents( $root . '/.htaccess' ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			file_put_contents( $root . '/.htaccess', self::HTACCESS ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		}
 		if ( ! file_exists( $root . '/index.php' ) ) {
 			file_put_contents( $root . '/index.php', "<?php\n// Silence.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
@@ -135,6 +140,69 @@ final class Storage {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Browser URL of the private root when it lies inside a public folder
+	 * (uploads, wp-content or the WordPress folder); null when it is outside.
+	 */
+	public static function public_url(): ?string {
+		$root  = rtrim( ( self::basedir_allows() ? realpath( self::root() ) : false ) ?: self::root(), '/' );
+		$up    = wp_get_upload_dir();
+		$pairs = array(
+			array( $up['basedir'], $up['baseurl'] ),
+			array( WP_CONTENT_DIR, content_url() ),
+			array( ABSPATH, site_url( '/' ) ),
+		);
+		foreach ( $pairs as $pair ) {
+			$base = rtrim( (string) ( realpath( $pair[0] ) ?: $pair[0] ), '/' );
+			if ( '' !== $base && str_starts_with( $root . '/', $base . '/' ) ) {
+				return rtrim( (string) $pair[1], '/' ) . substr( $root, strlen( $base ) );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Live check for a private root inside a public folder: writes a random
+	 * probe file and asks this site for it over HTTP. Cached for 5 minutes.
+	 *
+	 * @return array{exposed: ?bool, code: int, detail: string} exposed null = could not check.
+	 */
+	public static function web_probe( bool $fresh = false ): array {
+		$url = self::public_url();
+		if ( null === $url ) {
+			return array( 'exposed' => false, 'code' => 0, 'detail' => 'outside the website folders' );
+		}
+		$cache = 'espcp_storage_probe_' . md5( $url );
+		$hit   = $fresh ? false : get_transient( $cache );
+		if ( is_array( $hit ) ) {
+			return $hit;
+		}
+		self::ensure();
+		$name  = 'web-probe-' . bin2hex( random_bytes( 6 ) ) . '.txt';
+		$token = bin2hex( random_bytes( 16 ) );
+		file_put_contents( self::path( $name ), $token ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$res = wp_remote_get(
+			$url . '/' . $name,
+			array(
+				'timeout'     => 8,
+				'redirection' => 0,
+				'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // Loopback to this site only.
+			)
+		);
+		wp_delete_file( self::path( $name ) );
+		if ( is_wp_error( $res ) ) {
+			return array( 'exposed' => null, 'code' => 0, 'detail' => $res->get_error_message() );
+		}
+		$code   = (int) wp_remote_retrieve_response_code( $res );
+		$result = array(
+			'exposed' => 200 === $code && str_contains( (string) wp_remote_retrieve_body( $res ), $token ),
+			'code'    => $code,
+			'detail'  => $url . '/… → HTTP ' . $code,
+		);
+		set_transient( $cache, $result, 5 * MINUTE_IN_SECONDS );
+		return $result;
 	}
 
 	/**

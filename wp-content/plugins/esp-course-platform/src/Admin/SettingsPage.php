@@ -109,7 +109,7 @@ final class SettingsPage {
 				'general.currency'                 => array( __( 'Default currency', 'esp-course-platform' ), 'select', $cur, '' ),
 				'general.allow_registration'       => array( __( 'Allow customer registration', 'esp-course-platform' ), 'checkbox', array(), '' ),
 				'general.content_policy'           => array( __( 'Package content policy', 'esp-course-platform' ), 'select', array( 'current' => 'Buyers see the current video list (default)' ), __( 'Agreed with the client: changes to a package apply to existing buyers. Admins are warned before saving.', 'esp-course-platform' ) ),
-				'storage.private_dir'              => array( __( 'Private storage directory', 'esp-course-platform' ), 'text', array(), __( 'Must be outside the web root. The ESPCP_PRIVATE_DIR constant overrides this.', 'esp-course-platform' ) ),
+				'storage.private_dir'              => array( __( 'Private storage directory', 'esp-course-platform' ), 'text', array(), __( 'Full server path. Best outside the web root. Inside it (e.g. …/wp-content/uploads/esp-cp-private) works on Apache/LiteSpeed only: the plugin writes a deny-all .htaccess there and System Status checks that browsers get 403. Move existing files yourself when changing this. The ESPCP_PRIVATE_DIR constant overrides it.', 'esp-course-platform' ) ),
 				'general.delete_data_on_uninstall' => array( __( 'Delete all data on uninstall', 'esp-course-platform' ), 'checkbox', array(), __( 'Destructive: drops orders, invoices and access records when the plugin is deleted.', 'esp-course-platform' ) ),
 			),
 		);
@@ -198,7 +198,23 @@ final class SettingsPage {
 				$changed[ $k ] = $v;
 			}
 		}
+		$old_root = \ESP\CoursePlatform\Support\Storage::root();
 		Settings::update( $values );
+		if ( array_key_exists( 'storage.private_dir', $changed ) ) {
+			Settings::flush();
+			$storage = \ESP\CoursePlatform\Support\Storage::class;
+			$ok      = $storage::ensure();
+			$probe   = $ok ? $storage::web_probe( true ) : array( 'exposed' => null );
+			$msg     = $ok ? sprintf( /* translators: %s: path */ __( 'Private storage is now %s.', 'esp-course-platform' ), $storage::root() ) : __( 'The private storage folder could not be created or is not writable.', 'esp-course-platform' );
+			if ( true === $probe['exposed'] ) {
+				$msg .= ' ' . __( 'WARNING: browsers can download files from it (the web server ignores .htaccess). Choose a folder outside the website.', 'esp-course-platform' );
+			}
+			if ( $old_root !== $storage::root() && ( glob( $old_root . '/hls/*' ) || glob( $old_root . '/sources/*' ) || glob( $old_root . '/invoices/*' ) ) ) {
+				/* translators: 1: old path, 2: new path */
+				$msg .= ' ' . sprintf( __( 'Existing videos, keys and invoices are still in %1$s: move its contents into %2$s (keep the new .htaccess).', 'esp-course-platform' ), $old_root, $storage::root() );
+			}
+			echo '<div class="notice notice-' . ( $ok && true !== $probe['exposed'] ? 'info' : 'error' ) . '"><p>' . esc_html( $msg ) . '</p></div>';
+		}
 		if ( 'streaming' === $group ) {
 			$sync = \ESP\CoursePlatform\Media\ApacheDelivery::sync();
 			if ( '' !== $sync['message'] ) {

@@ -1,7 +1,7 @@
 === ESP Course Platform ===
 Requires at least: 6.4
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 
 Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices and protected HLS streaming.
@@ -9,6 +9,10 @@ Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices
 See docs/SETUP.md before activating on a production server. Production requires NGINX (auth_request), FFmpeg and a CLI worker.
 
 == Changelog ==
+
+= 1.2.1 =
+* Private storage may live in wp-content/uploads on Apache/LiteSpeed: stronger deny-all .htaccess (Apache 2.2 and 2.4), and a System Status live check that the folder is refused to browsers (setup guide, Part H5).
+* Changing the private storage directory creates the folder at once and warns if old files need moving.
 
 = 1.2.0 =
 * New Media delivery method "PHP (shared hosting, .htaccess only)": FFmpeg-converted, encrypted HLS on hosts where the server config cannot be changed. No extra .htaccess rules needed (setup guide, Part H).

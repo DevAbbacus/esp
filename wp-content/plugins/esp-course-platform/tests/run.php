@@ -492,6 +492,28 @@ try {
 	Settings::update( array( 'stream.delivery' => $bh_del, 'stream.media_base_url' => $pd_url ) );
 	Settings::flush();
 
+	/* ============================================================== Private storage inside uploads */
+	ESPCP_T::group( 'Private storage inside uploads' );
+	$ps_old = Settings::get( 'storage.private_dir' );
+	$ps_up  = wp_get_upload_dir();
+	$ps_dir = $ps_up['basedir'] . '/espcp-test-private-' . wp_generate_password( 6, false );
+	Settings::update( array( 'storage.private_dir' => $ps_dir ) );
+	Settings::flush();
+	ESPCP_T::ok( \ESP\CoursePlatform\Support\Storage::ensure(), 'folder created inside uploads' );
+	ESPCP_T::ok( ! \ESP\CoursePlatform\Support\Storage::is_outside_webroot(), 'recognised as inside the website' );
+	ESPCP_T::eq( \ESP\CoursePlatform\Support\Storage::public_url(), rtrim( $ps_up['baseurl'], '/' ) . '/' . basename( $ps_dir ), 'browser URL worked out for the live check' );
+	ESPCP_T::eq( (string) file_get_contents( $ps_dir . '/.htaccess' ), \ESP\CoursePlatform\Support\Storage::HTACCESS, 'deny-all .htaccess written' );
+	file_put_contents( $ps_dir . '/.htaccess', "Require all denied\nDeny from all\n" );
+	\ESP\CoursePlatform\Support\Storage::ensure();
+	ESPCP_T::eq( (string) file_get_contents( $ps_dir . '/.htaccess' ), \ESP\CoursePlatform\Support\Storage::HTACCESS, 'old .htaccess upgraded' );
+	ESPCP_T::ok( is_dir( $ps_dir . '/keys' ) && is_dir( $ps_dir . '/hls' ), 'sub-folders created' );
+	Settings::update( array( 'storage.private_dir' => $ps_old ) );
+	Settings::flush();
+	foreach ( new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $ps_dir, \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::CHILD_FIRST ) as $ps_f ) {
+		$ps_f->isDir() ? rmdir( $ps_f->getPathname() ) : unlink( $ps_f->getPathname() );
+	}
+	rmdir( $ps_dir );
+
 	/* ============================================================== Playback sessions */
 	ESPCP_T::group( 'Playback sessions' );
 	$carol = $mk_user( 'carol' );

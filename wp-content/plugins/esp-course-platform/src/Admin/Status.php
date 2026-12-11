@@ -34,7 +34,22 @@ final class Status {
 		$allowed = Storage::basedir_allows();
 		$c[] = array( 'Private storage allowed by open_basedir', $allowed, $allowed ? $root : $root . ' is outside open_basedir (' . ini_get( 'open_basedir' ) . '). Add it to open_basedir or choose a directory inside it that the web server does not serve.', true );
 		$c[] = array( 'Private storage writable', $allowed && is_dir( $root ) && is_writable( $root ), $root, true );
-		$c[] = array( 'Private storage outside web root', Storage::is_outside_webroot(), $root, true );
+		if ( Storage::is_outside_webroot() || ! $allowed ) {
+			$c[] = array( 'Private storage outside web root', Storage::is_outside_webroot(), $root, true );
+		} else {
+			// Inside uploads/wp-content: allowed only when the web server refuses every file there.
+			$probe = Storage::web_probe();
+			$c[]   = array(
+				'Private storage blocked from the web (live check)',
+				null === $probe['exposed'] ? null : ! $probe['exposed'],
+				null === $probe['exposed']
+					? $root . ' is inside the website and the site could not call itself (' . $probe['detail'] . '). Open ' . Storage::public_url() . '/.htaccess in a private window: it must NOT load (403).'
+					: ( $probe['exposed']
+						? 'EXPOSED: ' . $root . ' can be downloaded (' . $probe['detail'] . '). The web server ignores its .htaccess (NGINX, or AllowOverride None). Move it outside the website folder.'
+						: $root . ' is inside the website but refused to browsers (' . $probe['detail'] . ').' ),
+				true
+			);
+		}
 		try {
 			if ( ! $allowed ) {
 				throw new \RuntimeException( 'Not reachable from this PHP.' );
