@@ -1,0 +1,80 @@
+# WordPress Core
+/wp-admin/
+/wp-includes/
+
+# WordPress configuration and secrets
+/wp-config.php
+/wp-config-local.php
+
+# User uploads and media
+/wp-content/uploads/
+
+# Cache
+/wp-content/cache/
+/wp-content/litespeed/
+/wp-content/w3tc-config/
+/wp-content/upgrade/
+/wp-content/backup-db/
+
+# Backups
+*.sql
+*.sql.gz
+*.zip
+*.tar
+*.tar.gz
+*.bak
+*.old
+
+# Logs
+*.log
+error_log
+
+# WordPress plugins
+# Ignore all plugins except custom plugins
+/wp-content/plugins/*
+!/wp-content/plugins/custom-plugin/
+
+# WordPress themes
+# Ignore all themes except custom theme
+/wp-content/themes/*
+!/wp-content/themes/your-custom-theme/
+
+# WordPress MU plugins (optional)
+# Uncomment if you want to ignore all except custom MU plugins
+# /wp-content/mu-plugins/*
+
+# WordPress languages
+/wp-content/languages/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node
+node_modules/
+
+# Composer
+/vendor/
+
+# Temporary files
+tmp/
+temp/
+
+# Security
+*.pem
+*.key
+*.p12
+*.pfx
+
