@@ -82,3 +82,7 @@ temp/
 
 # Written by ESP Course Platform per server (Apache X-Sendfile mode only)
 /wp-content/espcp-gateway.php
+
+# Server-side config backups (contain secrets)
+wp-config*.bak*
+wp-config*.old

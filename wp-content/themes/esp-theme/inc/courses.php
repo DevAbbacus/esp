@@ -583,11 +583,8 @@ function esp_setup_courses( $reset = false ) {
 			'post_name'   => ! empty( $c['slug'] ) ? $c['slug'] : $c['key'],
 			'menu_order'  => $i,
 		);
-		if ( ! empty( $c['content_key'] ) && function_exists( 'esp_serialize_blocks' ) ) {
-			$file = ESP_DIR . '/inc/content/' . $c['content_key'] . '.php';
-			if ( file_exists( $file ) ) {
-				$postarr['post_content'] = esp_serialize_blocks( include $file );
-			}
+		if ( ! empty( $c['content_key'] ) && function_exists( 'esp_page_content' ) ) {
+			$postarr['post_content'] = esp_page_content( $c['content_key'] );
 		}
 		if ( $found ) {
 			$postarr['ID'] = $found[0];
@@ -607,10 +604,7 @@ function esp_setup_courses( $reset = false ) {
 	}
 
 	// Seed /courses/ archive content if missing or resetting.
-	if ( ( $reset || ! get_option( 'esp_courses_archive_content' ) ) && function_exists( 'esp_serialize_blocks' ) ) {
-		$archive_file = ESP_DIR . '/inc/content/courses.php';
-		if ( file_exists( $archive_file ) ) {
-			update_option( 'esp_courses_archive_content', esp_serialize_blocks( include $archive_file ) );
-		}
+	if ( ( $reset || ! get_option( 'esp_courses_archive_content' ) ) && function_exists( 'esp_page_content' ) ) {
+		update_option( 'esp_courses_archive_content', esp_page_content( 'courses' ) );
 	}
 }

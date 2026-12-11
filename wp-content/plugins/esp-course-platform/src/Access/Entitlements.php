@@ -168,6 +168,17 @@ final class Entitlements {
 	 * @return array<string,mixed>|null
 	 */
 	public static function for_video( int $user_id, int $video_id ): ?array {
+		if ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
+			return array(
+				'id'         => 0,
+				'user_id'    => $user_id,
+				'package_id' => 0,
+				'source'     => 'admin',
+				'status'     => 'active',
+				'starts_at'  => '2000-01-01 00:00:00',
+				'expires_at' => '2099-12-31 23:59:59',
+			);
+		}
 		global $wpdb;
 		$e  = Schema::table( 'entitlements' );
 		$pv = Schema::table( 'package_videos' );
@@ -189,6 +200,9 @@ final class Entitlements {
 	 * Latest time this user can watch this video given all stacked active rows.
 	 */
 	public static function access_until( int $user_id, int $video_id ): ?string {
+		if ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
+			return '2099-12-31 23:59:59';
+		}
 		global $wpdb;
 		$e  = Schema::table( 'entitlements' );
 		$pv = Schema::table( 'package_videos' );
@@ -224,6 +238,25 @@ final class Entitlements {
 				$out[ $pid ]['starts_at']  = $out[ $pid ]['starts_at'] ? min( $out[ $pid ]['starts_at'], $r['starts_at'] ) : $r['starts_at'];
 			} else {
 				$out[ $pid ]['last_expired'] = max( (string) $out[ $pid ]['last_expired'], $r['expires_at'] );
+			}
+		}
+		if ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
+			$pkg_ids = get_posts(
+				array(
+					'post_type'      => 'cp_package',
+					'post_status'    => 'publish',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				)
+			);
+			foreach ( $pkg_ids as $pid ) {
+				$pid = (int) $pid;
+				if ( ! isset( $out[ $pid ] ) ) {
+					$out[ $pid ] = array( 'package_id' => $pid, 'active' => true, 'starts_at' => '2000-01-01 00:00:00', 'expires_at' => '2099-12-31 23:59:59', 'last_expired' => null, 'rows' => array() );
+				} else {
+					$out[ $pid ]['active']     = true;
+					$out[ $pid ]['expires_at'] = '2099-12-31 23:59:59';
+				}
 			}
 		}
 		return $out;
