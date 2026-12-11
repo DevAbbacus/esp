@@ -144,6 +144,9 @@ function esp_run_setup( $reset = false ) {
 	$ids  = esp_setup_pages( $reset );
 	esp_setup_options( $reset );
 	esp_setup_courses( $reset );
+	if ( function_exists( 'esp_setup_galleries' ) ) {
+		esp_setup_galleries( $reset );
+	}
 	if ( '' !== $from && version_compare( $from, '2', '<' ) && ! $reset ) {
 		esp_upgrade_2();
 	}

@@ -399,3 +399,61 @@ add_action(
 	},
 	25
 );
+
+/**
+ * Seed default gallery categories & albums (idempotent).
+ */
+function esp_setup_galleries( $reset = false ) {
+	foreach ( esp_gallery_categories() as $slug => $name ) {
+		if ( ! term_exists( $slug, 'esp_gallery_cat' ) ) {
+			wp_insert_term( $name, 'esp_gallery_cat', array( 'slug' => $slug ) );
+		}
+	}
+	update_option( 'esp_gallery_cats_seeded', 1 );
+
+	$existing = get_posts(
+		array(
+			'post_type'      => 'esp_gallery',
+			'post_status'    => 'any',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		)
+	);
+	if ( $existing && ! $reset ) {
+		return;
+	}
+
+	$defaults = array(
+		array( 'title' => 'Basic prolotherapy course · Ferrara, Italy', 'cat' => 'course', 'date' => '14–15 November 2026', 'count' => 47, 'cover' => 'album-ferrara-nov-2026.jpg' ),
+		array( 'title' => 'Basic neuroprolotherapy (PIT) course · Ferrara, Italy', 'cat' => 'course', 'date' => '17–18 October 2026', 'count' => 49, 'cover' => 'album-ferrara-pit-oct-2026.jpg' ),
+		array( 'title' => 'ESP mission · Sofia, Bulgaria', 'cat' => 'mission', 'date' => '31 Aug – 4 Sep 2026', 'count' => 175, 'cover' => 'mission-sofia-2026.jpg' ),
+		array( 'title' => 'Basic prolotherapy course · Ferrara, Italy', 'cat' => 'course', 'date' => '20–21 June 2026', 'count' => 90, 'cover' => 'album-ferrara-jun-2026.jpg' ),
+		array( 'title' => 'Basic prolotherapy course · Proback Clinic, London', 'cat' => 'course', 'date' => '28–29 March 2026', 'count' => 78, 'cover' => 'album-london-mar-2026.jpg' ),
+		array( 'title' => 'Practical prolotherapy training · Pescara, Italy', 'cat' => 'course', 'date' => '21–22 February 2026', 'count' => 10, 'cover' => 'album-pescara-feb-2026.jpg' ),
+		array( 'title' => 'Basic neuroprolotherapy (PIT) course · Ferrara, Italy', 'cat' => 'course', 'date' => '31 Jan – 1 Feb 2026', 'count' => 29, 'cover' => 'album-ferrara-pit-jan-2026.jpg' ),
+		array( 'title' => 'Basic prolotherapy course · Ferrara, Italy', 'cat' => 'course', 'date' => '8–9 November 2025', 'count' => 29, 'cover' => 'album-ferrara-nov-2025.jpg' ),
+	);
+	$media    = (array) get_option( 'esp_media_map', array() );
+
+	foreach ( $defaults as $i => $d ) {
+		$id = wp_insert_post(
+			array(
+				'post_type'   => 'esp_gallery',
+				'post_status' => 'publish',
+				'post_title'  => $d['title'],
+				'menu_order'  => $i,
+			)
+		);
+		if ( ! $id || is_wp_error( $id ) ) {
+			continue;
+		}
+		if ( ! empty( $media[ $d['cover'] ] ) ) {
+			set_post_thumbnail( $id, (int) $media[ $d['cover'] ] );
+		}
+		wp_set_object_terms( $id, array( $d['cat'] ), 'esp_gallery_cat' );
+		update_post_meta( $id, 'event_date', $d['date'] );
+		update_post_meta( $id, '_event_date', 'field_esp_gallery__event_date' );
+		update_post_meta( $id, 'count', (int) $d['count'] );
+		update_post_meta( $id, '_count', 'field_esp_gallery__count' );
+	}
+}

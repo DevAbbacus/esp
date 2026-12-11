@@ -21,11 +21,11 @@ return array(
 			),
 			array(
 				'title'    => 'Courses',
-				'page'     => 'courses',
+				'url'      => '/courses/',
 				'children' => array(
-					array( 'title' => 'Courses and dates', 'page' => 'courses' ),
-					array( 'title' => 'Basic prolotherapy course', 'page' => 'course-basic' ),
-					array( 'title' => 'Master Class 2026', 'page' => 'course-master' ),
+					array( 'title' => 'Courses and dates', 'url' => '/courses/' ),
+					array( 'title' => 'Basic prolotherapy course', 'url' => '/courses/basic-prolotherapy-course/' ),
+					array( 'title' => 'Master Class 2026', 'url' => '/courses/master-class-2026/' ),
 				),
 			),
 			array( 'title' => 'Evidence', 'page' => 'evidence' ),
@@ -37,7 +37,7 @@ return array(
 		'name'  => 'Footer – School',
 		'items' => array(
 			array( 'title' => 'Training', 'page' => 'training' ),
-			array( 'title' => 'Courses and dates', 'page' => 'courses' ),
+			array( 'title' => 'Courses and dates', 'url' => '/courses/' ),
 			array( 'title' => 'Evidence', 'page' => 'evidence' ),
 			array( 'title' => 'Faculty', 'page' => 'faculty' ),
 			array( 'title' => 'Missions', 'page' => 'missions' ),
