@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "esp/course-cards",
+	"title": "Course cards",
+	"category": "esp",
+	"icon": "cart",
+	"description": "Cards with photo, chip, title, text, price and a button.",
+	"keywords": [ "esp", "section" ],
+	"textdomain": "esp",
+	"supports": {
+		"anchor": true,
+		"align": false,
+		"html": false,
+		"customClassName": true,
+		"jsx": false
+	},
+	"style": "file:./style.css",
+	"acf": {
+		"mode": "preview",
+		"renderTemplate": "render.php"
+	}
+}

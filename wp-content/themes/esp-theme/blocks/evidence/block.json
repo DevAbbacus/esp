@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "esp/evidence",
+	"title": "Scientific evidence",
+	"category": "esp",
+	"icon": "book",
+	"description": "Heading, featured study table, topic cards and a limits box.",
+	"keywords": [ "esp", "section" ],
+	"textdomain": "esp",
+	"supports": {
+		"anchor": true,
+		"align": false,
+		"html": false,
+		"customClassName": true,
+		"jsx": false
+	},
+	"style": "file:./style.css",
+	"acf": {
+		"mode": "preview",
+		"renderTemplate": "render.php"
+	}
+}

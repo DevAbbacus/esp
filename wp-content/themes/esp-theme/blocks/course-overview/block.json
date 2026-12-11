@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "esp/course-overview",
+	"title": "Course overview and booking",
+	"category": "esp",
+	"icon": "tickets-alt",
+	"description": "Course description with checklist and area chips, beside a sticky booking card.",
+	"keywords": [ "esp", "section" ],
+	"textdomain": "esp",
+	"supports": {
+		"anchor": true,
+		"align": false,
+		"html": false,
+		"customClassName": true,
+		"jsx": false
+	},
+	"style": "file:./style.css",
+	"acf": {
+		"mode": "preview",
+		"renderTemplate": "render.php"
+	}
+}

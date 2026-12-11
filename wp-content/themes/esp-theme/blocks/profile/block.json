@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "esp/profile",
+	"title": "Profile / faculty",
+	"category": "esp",
+	"icon": "id",
+	"description": "Portrait, name, role, biography, credentials and buttons.",
+	"keywords": [ "esp", "section" ],
+	"textdomain": "esp",
+	"supports": {
+		"anchor": true,
+		"align": false,
+		"html": false,
+		"customClassName": true,
+		"jsx": false
+	},
+	"style": "file:./style.css",
+	"acf": {
+		"mode": "preview",
+		"renderTemplate": "render.php"
+	}
+}

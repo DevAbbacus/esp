@@ -1,0 +1,17 @@
+/* Split heading + text */
+.esp-split { padding: 110px 0; background: #fff; }
+.esp-split.is-tint { background: var(--esp-tint); }
+.esp-split__grid { display: grid; grid-template-columns: 520px 660px; justify-content: space-between; }
+.esp-split__title { font-size: 48px; line-height: 1.05; }
+.esp-split__left .esp-eyebrow + .esp-split__title { margin-top: 20px; }
+.esp-split__right { padding-top: 6px; }
+.esp-split__lead { font-weight: 500; font-size: 18px; line-height: 1.6; color: var(--esp-ink); }
+.esp-split__body { margin-top: 17px; font-size: 16px; line-height: 1.65; color: var(--esp-text); }
+.esp-split__body p + p { margin-top: 16px; }
+@media (max-width: 1400px) { .esp-split__grid { grid-template-columns: 1fr 1.25fr; column-gap: 64px; } }
+@media (max-width: 1024px) {
+	.esp-split { padding: 80px 0; }
+	.esp-split__grid { grid-template-columns: 1fr; row-gap: 24px; }
+	.esp-split__title { font-size: 42px; }
+}
+@media (max-width: 767px) { .esp-split { padding: 64px 0; } .esp-split__title { font-size: 36px; } }

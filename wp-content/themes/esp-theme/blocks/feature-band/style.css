@@ -1,0 +1,36 @@
+/* Feature band (dark) */
+.esp-band { background: var(--esp-navy-900); color: #fff; padding: 110px 0 113px; overflow: hidden; }
+.esp-band__grid { display: grid; grid-template-columns: 680px 520px; justify-content: space-between; align-items: start; }
+.esp-band__grid > * { min-width: 0; }
+.esp-band__title { margin-top: 20px; line-height: 1.04; }
+.esp-band__text { margin-top: 19px; width: 640px; max-width: 100%; font-size: 19px; line-height: 1.6; color: var(--esp-muted); }
+.esp-band__actions { display: flex; gap: 15px; margin-top: 33px; }
+.esp-band__secondary { min-width: 0; }
+.esp-band__secondary span { width: 440px; max-width: 100%; }
+.esp-band__note { margin-top: 28px; width: 640px; max-width: 100%; font-size: 15px; line-height: 1.5; color: var(--esp-muted); opacity: .85; }
+.esp-band__media { position: relative; }
+.esp-band__photo { height: 560px; border-radius: 24px; overflow: hidden; background: #fff; }
+.esp-band__photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--esp-ease); }
+.esp-band__media:hover .esp-band__photo img { transform: scale(1.03); }
+.esp-band__tag {
+	position: absolute; left: -40px; top: 440px; width: 238px; min-height: 95px; padding: 16px 20px;
+	background: #fff; border-radius: 16px; box-shadow: 0 14px 15px rgba(0, 0, 0, .25); white-space: nowrap;
+}
+.esp-band__tag-title { display: block; font-family: var(--esp-font-cond); font-weight: 600; font-size: 34px; line-height: 1.1; color: var(--esp-red); }
+.esp-band__tag-text { display: block; margin-top: 8px; font-weight: 500; font-size: 13px; line-height: 1.35; color: var(--esp-ink); }
+
+@media (max-width: 1400px) {
+	.esp-band__grid { grid-template-columns: 1.2fr 1fr; column-gap: 64px; }
+	.esp-band__text, .esp-band__note { width: auto; }
+}
+@media (max-width: 1024px) {
+	.esp-band { padding: 80px 0; }
+	.esp-band__grid { grid-template-columns: 1fr; row-gap: 56px; }
+	.esp-band__tag { left: 20px; top: auto; bottom: -24px; }
+}
+@media (max-width: 767px) {
+	.esp-band__photo { height: 380px; }
+	.esp-band__actions .esp-btn { width: 100%; justify-content: center; }
+	.esp-band__tag { white-space: normal; }
+	.esp-band__actions {flex-wrap: wrap;align-items: center;}
+}

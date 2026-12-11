@@ -1,0 +1,25 @@
+=== ESP Course Platform ===
+Requires at least: 6.4
+Requires PHP: 8.1
+Stable tag: 1.1.1
+License: GPLv2 or later
+
+Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices and protected HLS streaming.
+
+See docs/SETUP.md before activating on a production server. Production requires NGINX (auth_request), FFmpeg and a CLI worker.
+
+== Changelog ==
+
+= 1.1.1 =
+* Fix: account sign-up showed "Page not found" instead of the error message (e.g. email already registered). The name field is now "full_name".
+
+= 1.1.0 =
+* Basic hosting (no FFmpeg): uploads play as the original MP4/WebM, sent by PHP after the login, package and signed-cookie checks. Unused settings are hidden while it is on.
+* `wp course-platform basic-hosting on|off` and `wp course-platform convert-originals` (convert to encrypted HLS later).
+* Apache 2 delivery with mod_xsendfile (gateway/xsendfile.php, automatic .htaccess rule, System Status checks).
+* .htaccess protection for internal plugin folders on Apache.
+* Redesigned package listing (filters, pagination), checkout, watch page, login/register and customer dashboard; header account icon.
+* Demo content seeder (`wp course-platform seed`).
+
+= 1.0.0 =
+* First release.

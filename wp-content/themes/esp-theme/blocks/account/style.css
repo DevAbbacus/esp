@@ -1,0 +1,31 @@
+/* Account panels */
+.esp-acc { padding: 110px 0; background: var(--esp-navy-900); scroll-margin-top: 100px; }
+.esp-acc__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px; align-items: start; }
+.esp-acc__panel { display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 44px; border-radius: 16px; background: #fff; color: var(--esp-ink); }
+.esp-acc__panel--in { max-width: 627px; }
+.esp-acc__title { font-family: var(--esp-font-cond); font-weight: 600; font-size: 36px; line-height: 1.06; color: var(--esp-ink); }
+.esp-acc__text { font-size: 16px; line-height: 1.5; color: var(--esp-text); }
+.esp-acc__small { font-size: 14px; line-height: 1.5; color: var(--esp-text); }
+.esp-acc__small a { color: var(--esp-navy); text-decoration: underline; text-underline-offset: 2px; }
+.esp-acc__small a:hover { color: var(--esp-red); }
+.esp-acc .esp-form__field > label { margin-bottom: 8px; }
+.esp-acc .esp-form input[type="text"], .esp-acc .esp-form input[type="email"], .esp-acc .esp-form input[type="password"] {
+	width: 100%; height: 51px; padding: 0 16px; border: 1px solid #dbe2ec; border-radius: 6px; background: #fff;
+	font: 400 16px/1.3 var(--esp-font); color: var(--esp-ink); transition: border-color .2s ease, box-shadow .2s ease; -webkit-appearance: none; appearance: none;
+}
+.esp-acc .esp-form input:hover { border-color: #9fb0c8; }
+.esp-acc .esp-form input:focus { outline: none; border-color: var(--esp-navy); box-shadow: 0 0 0 3px rgba(17, 50, 117, .14); }
+.esp-acc .esp-btn { min-height: 0; padding: 16px 24px; }
+.esp-acc__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.esp-acc__notice { padding: 12px 16px; border-radius: 8px; font-size: 14px; line-height: 1.4; }
+.esp-acc__notice.is-error { background: #fdecec; color: var(--esp-red-dark); }
+.esp-acc__notice.is-ok { background: #e3f4e8; color: #1b6e36; }
+@media (max-width: 1024px) {
+	.esp-acc { padding: 80px 0; }
+	.esp-acc__grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+	.esp-acc { padding: 64px 0; }
+	.esp-acc__panel { padding: 28px 20px; }
+	.esp-acc__title { font-size: 30px; }
+}

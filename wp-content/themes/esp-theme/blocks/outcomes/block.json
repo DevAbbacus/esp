@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "esp/outcomes",
+	"title": "Numbered icon cards",
+	"category": "esp",
+	"icon": "editor-ol",
+	"description": "Heading and a grid of numbered cards with icons; any card can be highlighted.",
+	"keywords": [ "esp", "section" ],
+	"textdomain": "esp",
+	"supports": {
+		"anchor": true,
+		"align": false,
+		"html": false,
+		"customClassName": true,
+		"jsx": false
+	},
+	"style": "file:./style.css",
+	"acf": {
+		"mode": "preview",
+		"renderTemplate": "render.php"
+	}
+}

@@ -1,0 +1,36 @@
+/* Media and text */
+.esp-mt { padding: 110px 0; background: #fff; }
+.esp-mt.is-tint { background: var(--esp-tint); }
+.esp-mt__grid { display: grid; grid-template-columns: 560px 640px; justify-content: space-between; align-items: center; }
+.esp-mt.is-media-right .esp-mt__grid { grid-template-columns: 640px 560px; }
+.esp-mt.is-media-right .esp-mt__media { order: 2; }
+.esp-mt__media { height: 400px; border-radius: 16px; overflow: hidden; background: var(--esp-tint); }
+.esp-mt__media img { width: 100%; height: 100%; object-fit: cover; }
+.esp-mt__play { position: relative; display: block; height: 100%; }
+.esp-mt__play-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.esp-mt__play-icon .esp-icon { width: 76px; height: 76px; transition: transform .3s var(--esp-ease); }
+.esp-mt__play:hover .esp-mt__play-icon .esp-icon { transform: scale(1.08); }
+.esp-mt__body { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.esp-mt .esp-eyebrow { margin: 0; }
+.esp-mt .esp-mt__title { line-height: 1.04; color: var(--esp-ink); }
+.esp-mt__text { display: flex; flex-direction: column; gap: 14px; font-size: 18px; line-height: 1.6; color: var(--esp-text); }
+.esp-mt__btns { display: flex; flex-wrap: wrap; gap: 16px; }
+.esp-mt__btns .esp-btn { min-height: 0; padding: 16px 24px; }
+
+@media (max-width: 1400px) {
+	.esp-mt__grid, .esp-mt.is-media-right .esp-mt__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 64px; }
+}
+@media (max-width: 1024px) {
+	.esp-mt { padding: 80px 0; }
+	.esp-mt__grid, .esp-mt.is-media-right .esp-mt__grid { grid-template-columns: 1fr; row-gap: 40px; }
+	.esp-mt.is-media-right .esp-mt__media { order: 0; }
+	.esp-mt__media { height: 380px; }
+}
+@media (max-width: 767px) {
+	.esp-mt { padding: 64px 0; }
+	.esp-mt__media { height: 240px; }
+	.esp-mt .esp-mt__title { font-size: 36px; }
+	.esp-mt__text { font-size: 17px; }
+	.esp-mt__btns { width: 100%; }
+	.esp-mt__btns .esp-btn { width: 100%; justify-content: center; }
+}

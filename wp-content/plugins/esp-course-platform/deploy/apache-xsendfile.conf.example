@@ -1,0 +1,36 @@
+# ESP Course Platform — protected HLS delivery on Apache 2 with mod_xsendfile.
+# PHP (gateway/xsendfile.php) checks the access cookie and answers with an
+# X-Sendfile header; Apache streams the file. PHP never reads the video bytes.
+#
+# 1. Install the module:   apt install libapache2-mod-xsendfile && a2enmod xsendfile rewrite
+# 2. Add the lines below inside your site's <VirtualHost *:443> block (adjust paths).
+# 3. WordPress → Course Platform → Streaming & Security → Media delivery method =
+#    "Apache 2 with mod_xsendfile" → Save. The plugin writes the /cp-media rewrite
+#    rule at the top of the site's .htaccess.
+# 4. apachectl configtest && systemctl reload apache2
+#
+# Assumptions: WordPress in /var/www/html, private storage in /srv/esp-cp-private
+# (ESPCP_PRIVATE_DIR in wp-config.php), .htaccess allowed (AllowOverride All or FileInfo).
+
+<IfModule mod_xsendfile.c>
+    # Only for the plugin's gateway script, and only files inside the private storage.
+    <Directory /var/www/html/wp-content/plugins/esp-course-platform/gateway>
+        XSendFile On
+        XSendFilePath /srv/esp-cp-private
+        # Tells the gateway that X-Sendfile is really active (without it the gateway answers 500
+        # instead of an empty 200).
+        SetEnv CP_XSENDFILE 1
+        # Optional: skip the wp-content/espcp-gateway.php config file.
+        # SetEnv CP_PRIVATE_DIR /srv/esp-cp-private
+    </Directory>
+</IfModule>
+
+# Never serve the private storage directly (in case it is ever placed under the web root).
+<Directory /srv/esp-cp-private>
+    Require all denied
+</Directory>
+
+# Media requests: keep cookies out of the access log (optional, recommended).
+# LogFormat "%h %l %u %t \"%m %U\" %>s %b" cp_media
+# SetEnvIf Request_URI "^/cp-media/" cp_media_req
+# CustomLog ${APACHE_LOG_DIR}/cp-media.log cp_media env=cp_media_req

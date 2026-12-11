@@ -1,0 +1,33 @@
+/* Venue */
+.esp-venue { padding: 110px 0; background: var(--esp-tint); }
+.esp-venue__grid { display: grid; grid-template-columns: 520px minmax(0, 1fr); column-gap: 64px; align-items: center; }
+.esp-venue__grid.is-text-only { grid-template-columns: minmax(0, 760px); }
+.esp-venue__body { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.esp-venue .esp-eyebrow { margin: 0; }
+.esp-venue .esp-venue__title { line-height: 1.04; color: var(--esp-ink); }
+.esp-venue__sub { font-weight: 600; font-size: 19px; line-height: 1.4; color: var(--esp-red); }
+.esp-venue__text { display: flex; flex-direction: column; gap: 12px; font-size: 17px; line-height: 1.6; color: var(--esp-text); }
+.esp-venue__link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; line-height: 1.4; color: var(--esp-red); }
+.esp-venue__link .esp-icon { width: 16px; height: 16px; transition: transform .2s var(--esp-ease); }
+.esp-venue__link:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.esp-venue__link:hover .esp-icon { transform: translateX(3px); }
+.esp-venue__photos { display: grid; grid-template-columns: minmax(0, 1fr) 260px; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px; height: 420px; }
+.esp-venue__photo { margin: 0; overflow: hidden; border-radius: 16px; background: var(--esp-chip); }
+.esp-venue__photo img { width: 100%; height: 100%; object-fit: cover; }
+.esp-venue__photos .esp-venue__photo:first-child { grid-row: 1 / -1; }
+.esp-venue__photos.is-1 { grid-template-columns: 1fr; }
+.esp-venue__photos.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.esp-venue__photos.is-2 .esp-venue__photo { grid-row: 1 / -1; }
+@media (max-width: 1200px) {
+	.esp-venue__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; }
+	.esp-venue__photos { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+}
+@media (max-width: 1024px) {
+	.esp-venue { padding: 80px 0; }
+	.esp-venue__grid { grid-template-columns: 1fr; row-gap: 40px; }
+}
+@media (max-width: 767px) {
+	.esp-venue { padding: 64px 0; }
+	.esp-venue .esp-venue__title { font-size: 36px; }
+	.esp-venue__photos { height: 320px; gap: 10px; }
+}

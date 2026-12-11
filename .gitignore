@@ -33,11 +33,13 @@ error_log
 # Ignore all plugins except custom plugins
 /wp-content/plugins/*
 !/wp-content/plugins/custom-plugin/
+!/wp-content/plugins/esp-course-platform/
 
 # WordPress themes
 # Ignore all themes except custom theme
 /wp-content/themes/*
 !/wp-content/themes/your-custom-theme/
+!/wp-content/themes/esp-theme/
 
 # WordPress MU plugins (optional)
 # Uncomment if you want to ignore all except custom MU plugins

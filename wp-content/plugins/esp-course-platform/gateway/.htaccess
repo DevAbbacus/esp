@@ -1,0 +1,14 @@
+# Apache: only the X-Sendfile gateway may be requested directly; everything else here is internal.
+<IfModule mod_authz_core.c>
+	Require all denied
+	<Files "xsendfile.php">
+		Require all granted
+	</Files>
+</IfModule>
+<IfModule !mod_authz_core.c>
+	Order deny,allow
+	Deny from all
+	<Files "xsendfile.php">
+		Allow from all
+	</Files>
+</IfModule>

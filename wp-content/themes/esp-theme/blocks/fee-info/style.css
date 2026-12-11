@@ -1,0 +1,41 @@
+/* Fee and venue */
+.esp-fee { padding: 110px 0; background: #fff; }
+.esp-fee .esp-eyebrow { margin: 0; }
+.esp-fee .esp-fee__title { margin-top: 20px; line-height: 1.04; color: var(--esp-ink); }
+.esp-fee__grid { display: grid; grid-template-columns: minmax(0, 432.67fr) minmax(0, 430.67fr) minmax(0, 368.67fr); gap: 24px; align-items: start; margin-top: 48px; }
+.esp-fee__card { display: flex; flex-direction: column; gap: 14px; padding: 32px; border: 1px solid var(--esp-border); border-radius: 16px; background: #fff; }
+.esp-fee__card.is-out { padding: 32px; border: 0; background: var(--esp-tint); }
+.esp-fee__card-title { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--esp-ink); }
+.esp-fee__mark { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 18px; background: #e3f4e8; font-weight: 700; font-size: 16px; line-height: 1; color: var(--esp-red); }
+.esp-fee__card.is-out .esp-fee__mark { background: #ffecec; }
+.esp-fee__mark .esp-icon { width: 18px; height: 18px; }
+.esp-fee__list { display: flex; flex-direction: column; gap: 14px; }
+.esp-fee__list li { position: relative; padding-left: 18px; font-size: 16px; line-height: 1.5; color: var(--esp-ink); }
+.esp-fee__list li::before { content: ""; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: var(--esp-navy); }
+.esp-fee__card.is-out .esp-fee__list li::before { background: var(--esp-text); }
+.esp-fee__venue { overflow: hidden; border: 1px solid var(--esp-border); border-radius: 16px; background: #fff; }
+.esp-fee__map { display: block; height: 200px; overflow: hidden; background: var(--esp-chip); }
+.esp-fee__map img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--esp-ease); }
+a.esp-fee__map:hover img { transform: scale(1.03); }
+.esp-fee__venue-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 32px 32px; }
+.esp-fee__venue-label { font-weight: 700; font-size: 12px; line-height: 1.4; letter-spacing: 1.44px; text-transform: uppercase; color: var(--esp-red); }
+.esp-fee__venue-name { font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--esp-ink); }
+.esp-fee__address { font-style: normal; font-size: 16px; line-height: 1.5; color: var(--esp-text); }
+.esp-fee__maplink { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; line-height: 1.4; color: var(--esp-red); }
+.esp-fee__maplink .esp-icon { width: 16px; height: 16px; transition: transform .2s var(--esp-ease); }
+.esp-fee__maplink:hover .esp-icon { transform: translateX(3px); }
+@media (max-width: 1024px) {
+	.esp-fee { padding: 80px 0; }
+	.esp-fee__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.esp-fee__venue { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+	.esp-fee__map { height: 100%; min-height: 200px; }
+}
+@media (max-width: 767px) {
+	.esp-fee { padding: 64px 0; }
+	.esp-fee .esp-fee__title { font-size: 36px; }
+	.esp-fee__grid { grid-template-columns: 1fr; margin-top: 32px; }
+	.esp-fee__venue { display: block; }
+	.esp-fee__map { height: 200px; }
+	.esp-fee__card, .esp-fee__card.is-out { padding: 24px 20px; }
+	.esp-fee__venue-body { padding: 22px 20px 24px; }
+}

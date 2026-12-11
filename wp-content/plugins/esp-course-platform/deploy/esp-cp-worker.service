@@ -1,0 +1,18 @@
+# /etc/systemd/system/esp-cp-worker.service — background video worker.
+[Unit]
+Description=ESP Course Platform video worker
+After=network.target mysql.service
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/html
+ExecStart=/usr/local/bin/wp course-platform worker --max-runtime=3300
+Restart=always
+RestartSec=10
+Nice=10
+# Media processing is CPU/memory heavy; cap it so the website stays responsive.
+CPUQuota=200%
+MemoryMax=3G
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+/* Contact band */
+.esp-contact { padding: 96px 0; background: var(--esp-navy-900); color: #fff; }
+.esp-contact__grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: 64px; align-items: center; }
+.esp-contact__grid.is-text-only { grid-template-columns: minmax(0, 860px); }
+.esp-contact__body { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.esp-contact .esp-eyebrow { margin: 0; }
+.esp-contact__title { font-family: var(--esp-font-cond); font-weight: 600; font-size: 48px; line-height: 1.06; color: #fff; }
+.esp-contact__text { font-size: 18px; line-height: 1.6; color: var(--esp-muted); }
+.esp-contact__list { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.esp-contact__list a { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 20px; line-height: 1.4; color: #fff; transition: color .2s ease; }
+.esp-contact__list a:hover { color: var(--esp-coral); }
+.esp-contact__list .esp-icon { width: 20px; height: 20px; flex: none; }
+.esp-contact__actions { display: flex; flex-wrap: wrap; gap: 16px; }
+.esp-contact__actions .esp-btn { min-height: 0; padding: 16px 24px; }
+.esp-contact__actions .esp-btn--outline-light { padding: 15px 24px; border-width: 1px; }
+.esp-contact__photo { height: 520px; margin: 0; overflow: hidden; border-radius: 16px; background: var(--esp-chip); }
+.esp-contact__photo img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 1200px) {
+	.esp-contact__grid { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 48px; }
+	.esp-contact__photo { height: 460px; }
+}
+@media (max-width: 1024px) {
+	.esp-contact { padding: 80px 0; }
+	.esp-contact__grid { grid-template-columns: 1fr; row-gap: 40px; }
+	.esp-contact__photo { height: 380px; }
+}
+@media (max-width: 767px) {
+	.esp-contact { padding: 64px 0; }
+	.esp-contact__title { font-size: 36px; }
+	.esp-contact__text { font-size: 17px; }
+	.esp-contact__list a { font-size: 17px; word-break: break-all; }
+	.esp-contact__actions { width: 100%; }
+	.esp-contact__actions .esp-btn { width: 100%; justify-content: center; }
+	.esp-contact__photo { height: 280px; }
+}

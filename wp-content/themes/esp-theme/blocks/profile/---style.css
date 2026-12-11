@@ -1,0 +1,39 @@
+/* Profile / faculty */
+.esp-prof { padding: 110px 0; background: #fff; }
+.esp-prof__grid { display: grid; grid-template-columns: 440px 620px; column-gap: 170px; justify-content: start; align-items: start; padding-left: calc(var(--esp-pad-x, 80px) + 50px); }
+.esp-prof__photo { height: 554px; border-radius: 24px; overflow: hidden; background: var(--esp-tint); }
+.esp-prof__photo img { width: 100%; height: 100%; object-fit: cover; }
+.esp-prof__name { margin-top: 20px; }
+.esp-prof__role { margin-top: 8px; font-weight: 600; font-size: 19px; line-height: 1.4; color: var(--esp-red); }
+.esp-prof__lead { margin-top: 21px; font-size: 17px; line-height: 1.65; color: var(--esp-ink); }
+.esp-prof__text { margin-top: 14px; font-size: 17px; line-height: 1.65; color: var(--esp-text); }
+.esp-prof__creds { display: grid; grid-template-columns: 290px 290px; column-gap: 20px; row-gap: 38px; margin-top: 30px; }
+.esp-prof__cred { display: flex; gap: 14px; align-items: flex-start; }
+.esp-prof__cred-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 12px; background: var(--esp-chip); }
+.esp-prof__cred-icon .esp-icon { width: 24px; height: 24px; }
+.esp-prof__cred-title { display: block; margin-top: 1px; font-family: var(--esp-font-cond); font-weight: 600; font-size: 20px; line-height: 1.2; color: var(--esp-ink); }
+.esp-prof__cred-text { display: block; margin-top: 8px; font-size: 14px; line-height: 1.35; color: var(--esp-text); }
+.esp-prof__btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 51px; }
+.esp-prof__btns .esp-btn { gap: 10px; padding: 15px 24px; }
+
+@media (max-width: 1400px) {
+	.esp-prof__grid {padding-left: calc(var(--esp-pad-x, 80px)); column-gap: 40px;}
+	.esp-prof__creds { grid-template-columns: 1fr 1fr; }
+	 .esp-prof__btns {margin-top: 30px;}
+}
+@media (max-width: 1024px) {
+	.esp-prof { padding: 80px 0; }
+	.esp-prof__grid { grid-template-columns: 1fr; row-gap: 40px; padding-left: 40px;}
+	.esp-prof__photo { width: 100%; max-width: 440px; height: auto; aspect-ratio: 440 / 554; }
+}
+@media (max-width: 767px) {
+	.esp-prof { padding: 64px 0; }
+	.esp-prof__name { font-size: 40px; }
+	.esp-prof__role { font-size: 17px; }
+	.esp-prof__lead, .esp-prof__text { font-size: 16px; }
+	.esp-prof__creds { grid-template-columns: 1fr; row-gap: 20px; }
+	.esp-prof__btns { margin-top: 32px; }
+	.esp-prof__btns .esp-btn { width: 100%; justify-content: center; white-space: normal; }
+	.esp-prof__grid {padding-left: 20px;}
+}
+.esp-prof__body > .esp-prof__name:first-child { margin-top: 0; }

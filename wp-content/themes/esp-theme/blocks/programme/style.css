@@ -1,0 +1,46 @@
+/* Course programme */
+.esp-prog { padding: 110px 0; background: var(--esp-tint); }
+.esp-prog__head { display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 80px; align-items: end; }
+.esp-prog__head .esp-eyebrow { margin: 0; }
+.esp-prog .esp-prog__title { margin-top: 20px; line-height: 1.04; color: var(--esp-ink); }
+.esp-prog__text { font-size: 17px; line-height: 1.6; color: var(--esp-text); }
+.esp-prog__legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 48px; }
+.esp-prog__legend .esp-tag { padding: 6px 12px; }
+.esp-prog__days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 24px; align-items: start; margin-top: 48px; }
+.esp-prog__days.is-single { grid-template-columns: minmax(0, 1fr); }
+.esp-prog__day { overflow: hidden; border: 1px solid var(--esp-border); border-radius: 16px; background: #fff; }
+.esp-prog__day-head { display: flex; flex-direction: column; gap: 8px; padding: 24px 28px; background: var(--esp-navy); }
+.esp-prog__day-label { font-weight: 700; font-size: 12px; line-height: 1.4; letter-spacing: 1.44px; text-transform: uppercase; color: var(--esp-coral); }
+.esp-prog__day-title { font-family: var(--esp-font-cond); font-weight: 600; font-size: 30px; line-height: 1.1; color: #fff; }
+.esp-prog__sessions { padding: 8px 28px 16px; }
+.esp-prog__session { display: flex; align-items: flex-start; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--esp-border); line-height: 1.5; }
+.esp-prog__session:not(.is-rich) .esp-prog__what { line-height: 23px; }
+.esp-prog__session:last-child { border-bottom: 0; }
+.esp-prog__time { flex: none; width: 104px; font-weight: 600; font-size: 14px; color: var(--esp-navy); }
+.esp-prog__what { flex: 1 1 0; min-width: 0; font-weight: 500; font-size: 15px; color: var(--esp-ink); }
+.esp-prog__session.is-rich { flex-wrap: wrap; padding: 20px 0; }
+.esp-prog__session.is-rich .esp-prog__what { font-weight: 600; font-size: 17px; line-height: 24px; }
+.esp-prog__talks { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: -2px; padding-left: 120px; }
+.esp-prog__talks li { display: flex; flex-direction: column; gap: 2px; }
+.esp-prog__talks span { font-weight: 500; font-size: 15px; line-height: 22px; color: var(--esp-ink); }
+.esp-prog__talks small { font-weight: 600; font-size: 13px; line-height: 18px; color: var(--esp-red); }
+.esp-prog__session.is-break .esp-prog__what { font-weight: 400; color: var(--esp-text); }
+.esp-prog__foot { margin-top: 48px; font-size: 14px; line-height: 1.5; color: var(--esp-text); }
+@media (max-width: 1024px) {
+	.esp-prog { padding: 80px 0; }
+	.esp-prog__head { grid-template-columns: 1fr; row-gap: 16px; }
+	.esp-prog__days { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+	.esp-prog { padding: 64px 0; }
+	.esp-prog .esp-prog__title { font-size: 36px; }
+	.esp-prog__legend, .esp-prog__days { margin-top: 32px; }
+	.esp-prog__day-head { padding: 20px; }
+	.esp-prog__day-title { font-size: 26px; }
+	.esp-prog__sessions { padding: 4px 20px 12px; }
+	.esp-prog__session { flex-wrap: wrap; gap: 4px 12px; }
+	.esp-prog__time { width: auto; }
+	.esp-prog__what { flex-basis: 100%; order: 3; }
+	.esp-prog__talks { order: 4; padding-left: 0; margin-top: 8px; }
+}
+.esp-prog__sessions:has(> .is-rich) { padding-bottom: 20px; }

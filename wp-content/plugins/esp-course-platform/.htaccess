@@ -1,0 +1,16 @@
+# ESP Course Platform: on Apache, only front-end assets and the media gateway are public.
+# (NGINX servers get the same protection from deploy/nginx.conf.example.)
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	# Internal folders: PHP classes, templates, tests, docs, examples, libraries.
+	RewriteRule ^(src|templates|tests|deploy|docs|vendor|languages)(/|$) - [F,L]
+	# Project files (composer, markdown, readme, uninstall).
+	RewriteRule ^(composer\.(json|lock)|.+\.md|readme\.txt|uninstall\.php)$ - [F,L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+	<IfModule mod_authz_core.c>
+		<FilesMatch "^(composer\.(json|lock)|.+\.md|readme\.txt|uninstall\.php)$">
+			Require all denied
+		</FilesMatch>
+	</IfModule>
+</IfModule>
