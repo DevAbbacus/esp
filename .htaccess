@@ -1,3 +1,12 @@
+# BEGIN ESP Course Platform media
+# Protected video files: checked by the plugin, sent by Apache (mod_xsendfile).
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+RewriteRule ^cp\-media/ wp-content/plugins/esp-course-platform/gateway/xsendfile.php [L]
+</IfModule>
+# END ESP Course Platform media
+
 # BEGIN LSCACHE
 # END LSCACHE
 # BEGIN NON_LSCACHE
