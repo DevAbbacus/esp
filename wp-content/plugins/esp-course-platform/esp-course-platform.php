@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       ESP Course Platform
  * Description:       Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices and protected HLS streaming.
- * Version:           1.1.1
+ * Version:           1.2.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            ESP
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ESPCP_VERSION', '1.1.1' );
+define( 'ESPCP_VERSION', '1.2.0' );
 define( 'ESPCP_FILE', __FILE__ );
 define( 'ESPCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ESPCP_URL', plugin_dir_url( __FILE__ ) );

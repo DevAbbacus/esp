@@ -477,6 +477,21 @@ try {
 	Settings::flush();
 	ESPCP_T::ok( null === \ESP\CoursePlatform\Media\BasicHosting::validate_ext( 'mov' ), 'off: MOV allowed again (FFmpeg converts it)' );
 
+	/* ============================================================== PHP delivery method */
+	ESPCP_T::group( 'PHP delivery method (shared hosting)' );
+	$pd_url = Settings::get( 'stream.media_base_url' );
+	Settings::update( array( 'stream.basic_hosting' => 0, 'stream.delivery' => 'php', 'stream.dev_php_delivery' => 0, 'stream.media_base_url' => 'https://media.example.com/cp-media' ) );
+	Settings::flush();
+	ESPCP_T::ok( \ESP\CoursePlatform\Media\DevDelivery::enabled() && \ESP\CoursePlatform\Media\DevDelivery::php_method(), 'PHP serves /cp-media' );
+	ESPCP_T::ok( ! \ESP\CoursePlatform\Media\DevDelivery::dev_flag(), 'not the development flag (no production blocker)' );
+	ESPCP_T::ok( ! \ESP\CoursePlatform\Media\ApacheDelivery::enabled(), 'no Apache X-Sendfile rule written' );
+	ESPCP_T::eq( \ESP\CoursePlatform\Support\Token::media_base_url(), home_url( '/cp-media' ), 'media URL stays on this site' );
+	ESPCP_T::ok( null === \ESP\CoursePlatform\Media\BasicHosting::validate_ext( 'mov' ), 'MOV allowed (FFmpeg converts it to HLS)' );
+	$pd_dev = array_filter( \ESP\CoursePlatform\Admin\Status::checks(), static fn( $c ) => 'Development PHP media delivery off' === $c[0] );
+	ESPCP_T::ok( $pd_dev && true === reset( $pd_dev )[1], 'System Status: development check passes' );
+	Settings::update( array( 'stream.delivery' => $bh_del, 'stream.media_base_url' => $pd_url ) );
+	Settings::flush();
+
 	/* ============================================================== Playback sessions */
 	ESPCP_T::group( 'Playback sessions' );
 	$carol = $mk_user( 'carol' );

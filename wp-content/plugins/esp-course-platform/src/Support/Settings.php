@@ -46,7 +46,7 @@ final class Settings {
 			// Streaming / security.
 			'stream.media_base_url'       => '',
 			'stream.basic_hosting'        => 0, // 1 = no FFmpeg: play original MP4 files through PHP (Media\BasicHosting).
-			'stream.delivery'             => 'nginx', // nginx (auth_request) or xsendfile (Apache 2 + mod_xsendfile).
+			'stream.delivery'             => 'nginx', // nginx (auth_request), xsendfile (Apache 2 + mod_xsendfile) or php (shared hosting).
 			'stream.token_ttl'            => 300,
 			'stream.heartbeat_s'          => 45,
 			'stream.max_sessions'         => 2,

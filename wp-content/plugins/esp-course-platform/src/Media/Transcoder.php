@@ -242,6 +242,7 @@ final class Transcoder {
 		$meta = self::probe( $src );
 		$work = Storage::path( 'tmp/work/' . $uuid . '-' . getmypid() );
 		Storage::delete_tree( 'tmp/work/' . basename( $work ) );
+		Storage::ensure(); // Recreate keys/, hls/, … if someone deleted them.
 		wp_mkdir_p( $work . '/out' );
 		wp_mkdir_p( $work . '/thumbs' );
 

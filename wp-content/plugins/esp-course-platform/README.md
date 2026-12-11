@@ -3,7 +3,7 @@
 A WordPress plugin for selling **video packages**. Customers pay once with PayPal and get access for a set time (for example 6 months or 1 year). Videos are stored privately, converted to encrypted streams, and can only be watched by logged-in customers with active access.
 
 - Server preparation and every setting: see **[SETTINGS-AND-CPANEL-SETUP.md](SETTINGS-AND-CPANEL-SETUP.md)**.
-- Web server: protected video delivery works with **NGINX** (`auth_request`) or **Apache 2 with mod_xsendfile**. Choose in **Streaming & Security → Media delivery method**.
+- Web server: protected video delivery works with **NGINX** (`auth_request`), **Apache 2 with mod_xsendfile**, or **PHP** for shared hosting where only `.htaccess` can be changed (setup guide, Part H). Choose in **Streaming & Security → Media delivery method**.
 - More detail: the `docs/` folder (PayPal, security tests, REST API, database schema).
 
 ---
@@ -274,7 +274,7 @@ Give staff only what they need, using a role editor plugin.
 |---|---|
 | Video stays **Queued** | The worker is not running. Check the cron job and **System Status → Video worker heartbeat**. Run `wp course-platform worker --once` by hand to see errors. |
 | Video **Failed** | Open the video: the processing box shows the FFmpeg error. Check the FFmpeg path, timeout and disk space, then **Retry**. |
-| Player says "Playback stopped" or shows 401/403 | Media delivery isn't set up (NGINX rule, Part B9; or Apache X-Sendfile, Part F of the setup guide), or the site isn't on HTTPS. |
+| Player says "Playback stopped" or shows 401/403 | Media delivery isn't set up (NGINX rule, Part B9; Apache X-Sendfile, Part F; or PHP delivery, Part H of the setup guide), or the site isn't on HTTPS. |
 | Checkout: "Payment could not be started" | PayPal credentials. Paste only the value into each field. When logged in as an admin, the error shows the cause, and it is also recorded in **Audit Logs** (`checkout_start_failed`). |
 | Paid but no access | **Orders → open order → Reconcile**. The 5-minute check also fixes this automatically. |
 | No emails | Configure SMTP (for example the WP Mail SMTP plugin) and use **Email Settings → Send test email to me**. |

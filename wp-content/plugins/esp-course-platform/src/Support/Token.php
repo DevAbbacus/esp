@@ -38,8 +38,9 @@ final class Token {
 
 	/** Absolute media base URL (no trailing slash). */
 	public static function media_base_url(): string {
-		// Basic hosting: WordPress itself serves /cp-media, so a separate media host is never used.
-		$url = \ESP\CoursePlatform\Media\BasicHosting::enabled() ? '' : (string) Settings::get( 'stream.media_base_url' );
+		// Basic hosting / PHP delivery: WordPress itself serves /cp-media, so a separate media host is never used.
+		$same_site = \ESP\CoursePlatform\Media\BasicHosting::enabled() || \ESP\CoursePlatform\Media\DevDelivery::php_method();
+		$url       = $same_site ? '' : (string) Settings::get( 'stream.media_base_url' );
 		return rtrim( '' !== $url ? $url : home_url( '/cp-media' ), '/' );
 	}
 

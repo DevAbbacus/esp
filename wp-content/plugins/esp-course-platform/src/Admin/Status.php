@@ -74,9 +74,13 @@ final class Status {
 		$c[] = array( 'Invoice seller details', '' !== (string) Settings::get( 'invoice.legal_name' ) && '' !== (string) Settings::get( 'invoice.address' ), (string) Settings::get( 'invoice.legal_name' ), true );
 		$smtp = has_action( 'phpmailer_init' ) || class_exists( '\WPMailSMTP\Core' ) || defined( 'FLUENTMAIL' ) || function_exists( 'fluentSmtpInit' );
 		$c[] = array( 'SMTP configured', $smtp ? true : null, $smtp ? 'mailer hook detected' : 'No SMTP plugin detected; wp_mail uses PHP mail(). Send a test email.', true );
-		$c[] = array( 'Development PHP media delivery off', ! \ESP\CoursePlatform\Media\DevDelivery::dev_flag(), \ESP\CoursePlatform\Media\DevDelivery::dev_flag() ? 'ON: PHP is streaming media. Turn off and use NGINX auth_request, Apache mod_xsendfile or Basic hosting.' : 'off', true );
+		$c[] = array( 'Development PHP media delivery off', ! \ESP\CoursePlatform\Media\DevDelivery::dev_flag(), \ESP\CoursePlatform\Media\DevDelivery::dev_flag() ? 'ON: PHP is streaming media. Turn off and choose a Media delivery method (NGINX, Apache mod_xsendfile or PHP) or Basic hosting.' : 'off', true );
 		if ( $basic ) {
 			$c[] = array( 'Protected media delivery', null, 'PHP (Basic hosting). Media URL ' . Token::media_base_url() . ' — without a cookie a video URL must return 401.', false );
+		} elseif ( \ESP\CoursePlatform\Media\DevDelivery::php_method() ) {
+			$probe = \ESP\CoursePlatform\Media\ApacheDelivery::probe();
+			$c[]   = array( 'Protected media delivery', null, 'PHP (shared hosting, .htaccess only). No web-server config needed; fine for a small audience. Media URL ' . Token::media_base_url() . '.', false );
+			$c[]   = array( 'Protected media delivery (live check)', 401 === $probe['code'] ? true : ( 0 === $probe['code'] ? null : false ), Token::media_base_url() . '/… → ' . ( 401 === $probe['code'] ? 'media requests are checked (401 without a cookie, as expected)' : ( 0 === $probe['code'] ? 'the site could not call itself (' . $probe['detail'] . '); test a video URL in a private window: it must not play' : 'HTTP ' . $probe['code'] . ': expected 401. Check that the WordPress rules are in .htaccess (Settings → Permalinks → Save).' ) ), true );
 		} elseif ( \ESP\CoursePlatform\Media\ApacheDelivery::enabled() ) {
 			$ad  = \ESP\CoursePlatform\Media\ApacheDelivery::class;
 			$c[] = array( 'Apache: .htaccess media rule', $ad::has_block(), $ad::has_block() ? 'present (above the WordPress rules)' : 'missing — save Streaming & Security again, or add it by hand (setup guide, Part F)', true );
@@ -91,7 +95,7 @@ final class Status {
 			$soft = strtolower( (string) ( $_SERVER['SERVER_SOFTWARE'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 			if ( str_contains( $soft, 'apache' ) && ! str_contains( $soft, 'nginx' ) && ! defined( 'WP_CLI' ) ) {
 				// Behind ea-nginx/another proxy Apache still reports itself, so this is a prompt, not a blocker.
-				$c[] = array( 'Web server matches delivery method', null, 'This site reports Apache, but the media delivery method is NGINX. If there is no NGINX in front of Apache, switch Streaming & Security → Media delivery method to "Apache 2 with mod_xsendfile" (setup guide, Part F).', false );
+				$c[] = array( 'Web server matches delivery method', null, 'This site reports Apache, but the media delivery method is NGINX. If there is no NGINX in front of Apache, switch Streaming & Security → Media delivery method to "Apache 2 with mod_xsendfile" (Part F) or, when the server config cannot be changed, "PHP (shared hosting, .htaccess only)" (Part H).', false );
 			}
 			$c[] = array( 'Protected media delivery (web server)', null, sprintf( 'NGINX auth_request. Media URL %s. Verify with the bypass tests in docs/SECURITY_TESTS.md (expect 401/403 without a cookie).', Token::media_base_url() ), true );
 		}

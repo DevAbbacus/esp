@@ -8,6 +8,7 @@ This guide covers:
 - **Part E**: go-live checklist, tests and backups.
 - **Part F**: plain **Apache 2** servers (no NGINX) with mod_xsendfile.
 - **Part G**: **Basic hosting (no FFmpeg)**, for servers that can't install FFmpeg, NGINX or mod_xsendfile.
+- **Part H**: **FFmpeg with PHP delivery**, for shared hosting with FFmpeg where only `.htaccess` can be changed (no server config).
 
 For day-to-day use (categories, videos, packages, customers), see **[README.md](README.md)**.
 
@@ -315,7 +316,7 @@ All settings are under **Course Platform** in the admin menu. Secrets are stored
 | Session is stale after (seconds) | 120 | A stream with no heartbeat for this long stops counting. |
 | Playback starts per minute | 20 | Rate limit against scraping. |
 | Basic hosting (no FFmpeg) | Off | Tick only on a server without FFmpeg and without NGINX / mod_xsendfile (Part G). Uploads play as the original file, sent by PHP. Overrides the delivery method below. |
-| Media delivery method | NGINX auth_request | **NGINX** (Part B) or **Apache 2 with mod_xsendfile** (Part F). Saving with Apache writes the `/cp-media` rule at the top of `.htaccess`. Switching back removes it. |
+| Media delivery method | NGINX auth_request | **NGINX** (Part B), **Apache 2 with mod_xsendfile** (Part F) or **PHP (shared hosting, .htaccess only)** (Part H). Saving with Apache writes the `/cp-media` rule at the top of `.htaccess`. Switching back removes it. |
 | Development: serve media through PHP | Off | **Must be off in production.** Only for local sites without NGINX. |
 | Moving customer watermark | On | Shows the customer's ID and masked email over the video. |
 | FFmpeg path / ffprobe path | (auto) | Leave empty if `ffmpeg` is on PATH, otherwise `/usr/bin/ffmpeg` and `/usr/bin/ffprobe`. |
@@ -597,6 +598,76 @@ For a server where FFmpeg, NGINX and mod_xsendfile **can't** be installed, but y
 
 ### Moving to the full setup later
 Nothing needs re-uploading:
-1. Have FFmpeg and NGINX (Part B) or mod_xsendfile (Part F) installed, and add the worker cron (B10).
+1. Have FFmpeg installed, choose a Media delivery method (NGINX Part B, mod_xsendfile Part F, or PHP Part H), and add the worker cron (B10).
 2. Untick **Basic hosting** and save (or `wp course-platform basic-hosting off`).
 3. Run `wp course-platform convert-originals`. It queues every video that still plays its original file. Customers keep watching the original until each conversion is ready, then switch automatically to encrypted HLS.
+
+---
+
+## Part H: FFmpeg with PHP delivery (only .htaccess can be changed)
+
+Use this when FFmpeg is installed but you **cannot** change the web-server config, so NGINX `auth_request` (Part B) and `XSendFilePath` (Part F) are not possible. Videos are converted to **encrypted HLS** as in the full setup. The only difference is that PHP, not the web server, sends the video segments after checking the access cookie.
+
+| | Basic hosting (Part G) | **PHP delivery (this part)** | NGINX / mod_xsendfile |
+|---|---|---|---|
+| FFmpeg | not needed | **needed** | needed |
+| Server config changes | none | **none** (.htaccess only) | yes |
+| What the browser gets | the original MP4 | **AES-128 encrypted HLS segments** | encrypted HLS |
+| Quality switching | no | **yes (720p / 480p …)** | yes |
+| MOV / MKV uploads | refused | **accepted (converted)** | accepted |
+| Server load per viewer | PHP streams one file | PHP sends one small segment every few seconds | web server only |
+| Suitable for | demos | **small to medium audience** | any audience |
+
+### H1. .htaccess rules
+
+**Nothing to add by hand.** WordPress's standard block already sends `/cp-media/…` (a path with no real file) to `index.php`, where the plugin answers it before WordPress builds a page. Make sure the block is in the site's `.htaccess` (Settings → Permalinks → Save writes it):
+
+```apache
+# BEGIN WordPress
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+</IfModule>
+# END WordPress
+```
+
+The plugin's own `.htaccess` files already deny its internal folders, and the private storage folder gets a "deny all" `.htaccess` too. This works the same on Apache and LiteSpeed.
+
+**Caching:** a page cache (LiteSpeed Cache, WP Rocket, the host's cache) must not cache `/cp-media/`. The plugin sends `Cache-Control: no-store` on every media response. If your cache plugin has an exclude list, also add `/cp-media/`.
+
+### H2. Settings
+
+1. **Course Platform → Streaming & Security**
+   - Untick **Basic hosting (no FFmpeg)**.
+   - **Media delivery method** → **PHP (shared hosting, .htaccess only)**.
+   - **Media base URL** → leave empty (it's ignored in this mode).
+   - **FFmpeg path** / **ffprobe path** → the full paths from `command -v ffmpeg` and `command -v ffprobe` (run as the cPanel user, e.g. `/usr/bin/ffmpeg`).
+   - Leave **Development: serve media through PHP** unticked.
+   - Save.
+2. Add the two **cron jobs** from **B10**. The first one runs the video worker that converts uploads, so without it uploads stay "Queued". Use your real folder instead of `public_html` (for example `/home/USER/esp.mintbig.com`).
+3. Run the worker once by hand over SSH to check FFmpeg works:
+   ```bash
+   cd /home/USER/public_html && wp course-platform worker --once
+   ```
+4. If videos were uploaded while Basic hosting was on, convert them: `wp course-platform convert-originals`, then let the cron worker run.
+
+### H3. Checks
+
+- **System Status**: FFmpeg / ffprobe ✓ (after the worker has run once), "Video worker heartbeat" ✓, "Protected media delivery (live check)" ✓ (401 without a cookie).
+- Upload a short video: it goes Queued → Processing → Ready within a few minutes.
+- Play it as a customer, then copy a video URL from the browser's Network tab and open it in a private window: it must return **401**.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://example.com/cp-media/00000000000000000000000000000000/master.m3u8   # 401
+```
+
+### H4. Limits
+
+- Each segment request starts PHP (plugins load, no page is built). That's fine for tens of viewers at once. For hundreds, move to NGINX or mod_xsendfile, where nothing else changes: switch the Media delivery method and the same files and cookies are used.
+- Long conversions run in the cron worker (PHP CLI), not in the website. If the host kills long CLI processes, lower **Threads** or ask the host to allow them.
+

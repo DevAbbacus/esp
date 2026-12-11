@@ -1,7 +1,7 @@
 === ESP Course Platform ===
 Requires at least: 6.4
 Requires PHP: 8.1
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 
 Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices and protected HLS streaming.
@@ -9,6 +9,10 @@ Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices
 See docs/SETUP.md before activating on a production server. Production requires NGINX (auth_request), FFmpeg and a CLI worker.
 
 == Changelog ==
+
+= 1.2.0 =
+* New Media delivery method "PHP (shared hosting, .htaccess only)": FFmpeg-converted, encrypted HLS on hosts where the server config cannot be changed. No extra .htaccess rules needed (setup guide, Part H).
+* The video worker recreates missing private storage folders (keys, hls) instead of failing.
 
 = 1.1.1 =
 * Fix: account sign-up showed "Page not found" instead of the error message (e.g. email already registered). The name field is now "full_name".

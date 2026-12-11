@@ -36,9 +36,14 @@ final class DevDelivery {
 		'webm' => 'video/webm',
 	);
 
-	/** PHP delivery is active for the development flag or for Basic hosting. */
+	/** PHP delivery is active for the development flag, Basic hosting or the "php" delivery method. */
 	public static function enabled(): bool {
-		return self::dev_flag() || BasicHosting::enabled();
+		return self::dev_flag() || BasicHosting::enabled() || self::php_method();
+	}
+
+	/** Streaming & Security → Media delivery method = PHP (shared hosting, .htaccess only). */
+	public static function php_method(): bool {
+		return 'php' === Settings::get( 'stream.delivery' );
 	}
 
 	/** The development-only flag itself (System Status blocker). */

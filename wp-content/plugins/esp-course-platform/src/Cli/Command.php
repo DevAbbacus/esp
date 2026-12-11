@@ -177,7 +177,7 @@ final class Command {
 	public function dev_media( array $args ): void {
 		$on = 'on' === $args[0];
 		if ( $on && 'live' === \ESP\CoursePlatform\Payments\PayPalClient::environment() ) {
-			WP_CLI::error( 'Refusing: PayPal is live. Use NGINX auth_request or Apache mod_xsendfile in production.' );
+			WP_CLI::error( 'Refusing: PayPal is live. Set Streaming & Security → Media delivery method instead (NGINX, Apache mod_xsendfile or PHP).' );
 		}
 		\ESP\CoursePlatform\Support\Settings::update( array( 'stream.dev_php_delivery' => $on ? 1 : 0 ) );
 		\ESP\CoursePlatform\Support\Audit::log( 'dev_media_delivery', 'settings', 0, array( 'on' => $on ) );
@@ -216,7 +216,7 @@ final class Command {
 	 */
 	public function convert_originals(): void {
 		if ( \ESP\CoursePlatform\Media\BasicHosting::enabled() ) {
-			WP_CLI::error( 'Turn Basic hosting off first (wp course-platform basic-hosting off), after FFmpeg and NGINX/mod_xsendfile are set up.' );
+			WP_CLI::error( 'Turn Basic hosting off first (wp course-platform basic-hosting off), after FFmpeg and a Media delivery method are set up.' );
 		}
 		$n = \ESP\CoursePlatform\Media\BasicHosting::queue_conversion();
 		WP_CLI::success( sprintf( '%d video(s) queued. The worker (wp course-platform worker) converts them.', $n ) );
