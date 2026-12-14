@@ -1,5 +1,5 @@
 /* Text cards */
-.esp-tcards { padding: 110px 0; background: var(--esp-tint); }
+.esp-tcards { padding: 110px 0; }
 .esp-tcards.is-white { background: #fff; }
 .esp-tcards__head { display: flex; flex-direction: column; gap: 20px; }
 .esp-tcards__head .esp-eyebrow { margin: 0; }

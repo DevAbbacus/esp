@@ -41,6 +41,7 @@
 .esp-album:hover .esp-album__meta > span { color: var(--esp-navy); }
 
 .esp-gal__more { display: flex; justify-content: center; margin-top: 28px; }
+.esp-gal__more[hidden], .esp-gal__empty[hidden] { display: none !important; }
 .esp-gal__more .esp-btn { min-height: 40px; padding: 10px 16px; gap: 8px; font-size: 14px; }
 .esp-gal__more .esp-btn .esp-icon { width: 17px; height: 17px; }
 
@@ -77,6 +78,7 @@
 .esp-gal-single__loc .esp-icon, .esp-gal-single__count .esp-icon { width: 16px; height: 16px; }
 .esp-gal-single__title { max-width: 900px; }
 .esp-gal-single__body { padding: 48px 0 88px; }
+.esp_gallery  .esp-container.esp-gal-single__body {padding-left: var(--esp-gutter); padding-right: var(--esp-gutter);}
 .esp-gal-single__intro { margin-bottom: 32px; max-width: 780px; }
 .esp-gal-single__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .esp-gal-single__item { aspect-ratio: 4 / 3; border-radius: 14px; cursor: zoom-in; }
@@ -91,3 +93,27 @@
 @media (max-width: 480px) {
 	.esp-gal-single__grid { grid-template-columns: 1fr; }
 }
+
+/* "View all albums" button under Browse by event */
+.esp-gal__albums-more { display: flex; justify-content: center; margin-top: 32px; }
+.esp-gal__albums-more[hidden] { display: none !important; }
+
+/* Gallery listing page (/gallery/) */
+.esp-gal-archive .esp-page-head { padding: 48px 0 32px; }
+.esp-gal-archive__lead { margin-top: 10px; max-width: 680px; font-size: 17px; line-height: 1.6; color: var(--esp-text); }
+.esp-gal-archive__filters { padding-top: 22px; }
+.esp-gal-archive__filters .esp-filter { display: inline-flex; align-items: center; gap: 8px; background: #fff; text-decoration: none; }
+.esp-gal-archive__filters .esp-filter:hover { background: var(--esp-chip); }
+.esp-gal-archive__filters .esp-filter.is-active { background: var(--esp-navy); color: #fff; }
+.esp-gal-archive__n { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: rgba(17, 50, 117, .1); font-size: 12px; text-align: center; }
+.esp-filter.is-active .esp-gal-archive__n { background: rgba(255, 255, 255, .22); }
+.esp-gal-archive__body { padding: 40px 0 88px; }
+.esp-gal-archive__grid { margin-top: 0; }
+.esp-gal-archive .navigation.pagination { margin-top: 40px; }
+.esp-gal-archive .nav-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.esp-gal-archive .page-numbers { min-width: 40px; padding: 9px 13px; border-radius: 10px; background: var(--esp-tint); font-weight: 600; font-size: 14px; line-height: 1; text-align: center; color: var(--esp-navy); }
+.esp-gal-archive a.page-numbers:hover { background: var(--esp-chip); }
+.esp-gal-archive .page-numbers.current { background: var(--esp-navy); color: #fff; }
+.esp-gal-archive .page-numbers.dots { background: none; }
+@media (max-width: 1024px) { .esp-gal-archive__grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .esp-gal-archive__grid { grid-template-columns: 1fr; } }

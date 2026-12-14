@@ -24,6 +24,19 @@ $res      = function_exists( 'esp_get_galleries' )
 		'total'    => 0,
 	);
 $items    = $res['items'];
+$albums_limit = isset( $f['albums_limit'] ) && '' !== $f['albums_limit'] ? max( 0, (int) $f['albums_limit'] ) : 8;
+$albums_res   = function_exists( 'esp_get_galleries' )
+	? esp_get_galleries(
+		array(
+			'category' => $init_cat,
+			'per_page' => $albums_limit ? $albums_limit : 100,
+			'paged'    => 1,
+		)
+	)
+	: array( 'items' => array() );
+$albums       = $albums_res['items'];
+// "{count}" in the albums note is replaced with the live number of published galleries.
+$albums_note  = ! empty( $f['albums_note'] ) ? str_replace( '{count}', (string) (int) ( isset( $albums_res['total'] ) ? $albums_res['total'] : count( $albums ) ), $f['albums_note'] ) : '';
 $plural   = function_exists( 'esp_gallery_category_plurals' )
 	? esp_gallery_category_plurals()
 	: array(
@@ -68,6 +81,40 @@ $plural   = function_exists( 'esp_gallery_category_plurals' )
 				<span><?php esc_html_e( 'Load more', 'esp' ); ?></span>
 			</button>
 		</div>
+
+		<?php if ( $albums ) : ?>
+			<div class="esp-gal__albums-head">
+				<?php if ( $f['albums_title'] ) : ?>
+					<h3 class="esp-gal__albums-title"><?php esp_t( $f['albums_title'] ); ?></h3>
+				<?php endif; ?>
+				<?php if ( $albums_note ) : ?>
+					<p class="esp-gal__albums-note"><?php esp_t( $albums_note ); ?></p>
+				<?php endif; ?>
+			</div>
+			<div class="esp-gal__albums" data-gal-albums>
+				<?php
+				foreach ( $albums as $g ) {
+					echo esp_render_gallery_card( $g ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				}
+				?>
+				<p class="esp-gal__empty" data-gal-albums-empty hidden><?php esc_html_e( 'No albums in this category yet.', 'esp' ); ?></p>
+			</div>
+			<?php
+			$btn_tpl    = ! empty( $f['albums_button'] ) ? $f['albums_button'] : __( 'View all {count} event albums', 'esp' );
+			$btn_counts = function_exists( 'esp_gallery_counts' ) ? esp_gallery_counts() : array( 'all' => count( $albums ) );
+			$btn_key    = isset( $btn_counts[ $init_cat ] ) ? $init_cat : 'all';
+			?>
+			<div class="esp-gal__albums-more" data-gal-albums-more>
+				<a class="esp-btn esp-btn--outline esp-btn--sm" data-gal-view-all
+					href="<?php echo esc_url( function_exists( 'esp_gallery_archive_url' ) ? esp_gallery_archive_url( $init_cat ) : home_url( '/gallery/' ) ); ?>"
+					data-tpl="<?php echo esc_attr( $btn_tpl ); ?>"
+					data-counts="<?php echo esc_attr( wp_json_encode( $btn_counts ) ); ?>"
+					data-base="<?php echo esc_url( function_exists( 'esp_gallery_archive_url' ) ? esp_gallery_archive_url() : home_url( '/gallery/' ) ); ?>">
+					<span data-gal-view-all-label><?php echo esc_html( str_replace( '{count}', (string) (int) $btn_counts[ $btn_key ], $btn_tpl ) ); ?></span>
+					<?php echo esp_icon( 'arrow-navy' ); // phpcs:ignore ?>
+				</a>
+			</div>
+		<?php endif; ?>
 	</div>
 </section>
 <script>
@@ -77,6 +124,8 @@ $plural   = function_exists( 'esp_gallery_category_plurals' )
 	document.addEventListener('DOMContentLoaded', function () {
 		document.querySelectorAll('[data-esp-gallery-block]').forEach(function (sec) {
 			var list = sec.querySelector('[data-gal-list]');
+			var albumsEl = sec.querySelector('[data-gal-albums]');
+			var albumsEmpty = sec.querySelector('[data-gal-albums-empty]');
 			var emptyEl = sec.querySelector('[data-gal-empty]');
 			var moreWrap = sec.querySelector('[data-gal-more-wrap]');
 			var moreBtn = sec.querySelector('[data-gal-load-more]');
@@ -114,6 +163,30 @@ $plural   = function_exists( 'esp_gallery_category_plurals' )
 					});
 			}
 
+			function filterAlbums(cat) {
+				if (!albumsEl) return;
+				var shown = 0;
+				albumsEl.querySelectorAll('.esp-album').forEach(function (el) {
+					var match = cat === 'all' || el.getAttribute('data-cat') === cat;
+					el.classList.toggle('is-hidden', !match);
+					if (match) shown++;
+				});
+				if (albumsEmpty) albumsEmpty.hidden = shown > 0;
+				updateViewAll(cat);
+			}
+
+			function updateViewAll(cat) {
+				var a = sec.querySelector('[data-gal-view-all]');
+				if (!a) return;
+				var counts = {};
+				try { counts = JSON.parse(a.getAttribute('data-counts') || '{}'); } catch (e) {}
+				var n = counts[cat] != null ? counts[cat] : (counts.all || 0);
+				var label = a.querySelector('[data-gal-view-all-label]');
+				if (label) label.textContent = (a.getAttribute('data-tpl') || '').replace('{count}', n);
+				var base = a.getAttribute('data-base') || '';
+				a.href = cat === 'all' ? base : base + (base.indexOf('?') > -1 ? '&' : '?') + 'gcat=' + encodeURIComponent(cat);
+			}
+
 			sec.querySelectorAll('[data-gal-filter]').forEach(function (btn) {
 				btn.addEventListener('click', function () {
 					var cat = btn.getAttribute('data-gal-filter') || 'all';
@@ -125,6 +198,7 @@ $plural   = function_exists( 'esp_gallery_category_plurals' )
 						b.classList.toggle('is-active', active);
 						b.setAttribute('aria-pressed', active ? 'true' : 'false');
 					});
+					filterAlbums(cat);
 					fetchGalleries(cat, 1, false);
 				});
 			});

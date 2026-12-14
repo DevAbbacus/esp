@@ -41,6 +41,8 @@
 .esp-cov__note a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
 .esp-cov__note a:hover { color: var(--esp-coral); }
 .esp-cov__note .esp-icon { width: 18px; height: 18px; flex: none; }
+.esp-cov__card .esp-btn--outline-light.esp-btn--block.esp-atc__btn { background: transparent; }
+.esp-cov__card .esp-btn--outline-light.esp-btn--block.esp-atc__btn:hover { background: #ffffff; }
 
 @media (max-width: 1200px) {
 	.esp-cov__grid { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 48px; }

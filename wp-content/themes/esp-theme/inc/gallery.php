@@ -82,7 +82,7 @@ add_action(
 				'publicly_queryable' => true,
 				'show_ui'            => true,
 				'show_in_rest'       => true,
-				'has_archive'        => false,
+				'has_archive'        => 'gallery',
 				'rewrite'            => array(
 					'slug'       => 'gallery',
 					'with_front' => false,
@@ -388,7 +388,7 @@ add_action( 'wp_ajax_nopriv_esp_load_galleries', 'esp_ajax_load_galleries' );
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		if ( is_singular( 'esp_gallery' ) ) {
+		if ( is_singular( 'esp_gallery' ) || is_post_type_archive( 'esp_gallery' ) || is_tax( 'esp_gallery_cat' ) ) {
 			wp_enqueue_style(
 				'esp-block-gallery-single',
 				ESP_URI . '/blocks/gallery/style.css',
@@ -398,6 +398,99 @@ add_action(
 		}
 	},
 	25
+);
+
+/**
+ * Gallery listing page (/gallery/): 12 per page, same order as the home block,
+ * optional ?gcat=course|mission|masterclass filter.
+ */
+add_action(
+	'pre_get_posts',
+	function ( $q ) {
+		if ( is_admin() || ! $q->is_main_query() ) {
+			return;
+		}
+		if ( ! $q->is_post_type_archive( 'esp_gallery' ) && ! $q->is_tax( 'esp_gallery_cat' ) ) {
+			return;
+		}
+		$q->set( 'posts_per_page', 12 );
+		$q->set(
+			'orderby',
+			array(
+				'menu_order' => 'ASC',
+				'date'       => 'DESC',
+			)
+		);
+		$gcat = isset( $_GET['gcat'] ) ? sanitize_title( wp_unslash( $_GET['gcat'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( $gcat && $q->is_post_type_archive( 'esp_gallery' ) ) {
+			$q->set(
+				'tax_query', // phpcs:ignore WordPress.DB.SlowDBQuery
+				array(
+					array(
+						'taxonomy' => 'esp_gallery_cat',
+						'field'    => 'slug',
+						'terms'    => $gcat,
+					),
+				)
+			);
+		}
+	}
+);
+
+/**
+ * URL of the gallery listing page, optionally filtered by category slug.
+ */
+function esp_gallery_archive_url( $cat = '' ) {
+	$url = get_post_type_archive_link( 'esp_gallery' );
+	if ( ! $url ) {
+		$url = home_url( '/gallery/' );
+	}
+	return $cat && 'all' !== $cat ? add_query_arg( 'gcat', sanitize_title( $cat ), $url ) : $url;
+}
+
+/**
+ * Published gallery counts per category slug, plus 'all'.
+ */
+function esp_gallery_counts() {
+	$counts = array( 'all' => (int) wp_count_posts( 'esp_gallery' )->publish );
+	foreach ( array_keys( esp_gallery_categories() ) as $slug ) {
+		$r              = esp_get_galleries(
+			array(
+				'category' => $slug,
+				'per_page' => 1,
+			)
+		);
+		$counts[ $slug ] = (int) $r['total'];
+	}
+	return $counts;
+}
+
+// A published gallery without a category is shown as "Course"; store it so filters/counts include it.
+add_action(
+	'save_post_esp_gallery',
+	function ( $post_id, $post ) {
+		if ( wp_is_post_revision( $post_id ) || 'publish' !== $post->post_status ) {
+			return;
+		}
+		$terms = wp_get_object_terms( $post_id, 'esp_gallery_cat', array( 'fields' => 'ids' ) );
+		if ( empty( $terms ) && ! is_wp_error( $terms ) && term_exists( 'course', 'esp_gallery_cat' ) ) {
+			wp_set_object_terms( $post_id, 'course', 'esp_gallery_cat' );
+		}
+	},
+	20,
+	2
+);
+
+// One-time rewrite flush so /gallery/ starts working after has_archive was enabled.
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'esp_gallery_archive_flushed' ) !== '1' ) {
+			flush_rewrite_rules( false );
+			update_option( 'esp_gallery_archive_flushed', '1' );
+		}
+	},
+	99
 );
 
 /**

@@ -445,7 +445,7 @@ $blocks[] = array(
 			array( 'image' => 'img:gallery-ferrara-oct-2025.jpg', 'caption' => 'Basic course · Ferrara, Oct 2025', 'category' => 'course' ),
 		),
 		'albums_title' => 'Browse by event',
-		'albums_note'  => '18 event albums since 2024',
+		'albums_note'  => '{count} event albums since 2024',
 		'albums'       => array(
 			array( 'cover' => 'img:album-ferrara-nov-2026.jpg', 'category' => 'course', 'date' => '14–15 November 2026', 'title' => 'Basic prolotherapy course · Ferrara, Italy', 'count' => 47, 'url' => $esp_albums ),
 			array( 'cover' => 'img:album-ferrara-pit-oct-2026.jpg', 'category' => 'course', 'date' => '17–18 October 2026', 'title' => 'Basic neuroprolotherapy (PIT) course · Ferrara, Italy', 'count' => 49, 'url' => $esp_albums ),

@@ -17,12 +17,13 @@
 .esp-prof__btns .esp-btn { gap: 10px; padding: 15px 24px; }
 
 @media (max-width: 1400px) {
-	.esp-prof__grid { padding-left: 0; grid-template-columns: 0.75fr 1fr; column-gap: 80px; }
+	.esp-prof__grid { padding-left: calc(var(--esp-pad-x, 80px));grid-template-columns: 0.75fr 1fr; column-gap: 40px; }
 	.esp-prof__creds { grid-template-columns: 1fr 1fr; }
+	.esp-prof__btns { margin-top: 30px; }
 }
 @media (max-width: 1024px) {
 	.esp-prof { padding: 80px 0; }
-	.esp-prof__grid { grid-template-columns: 1fr; row-gap: 40px; }
+	.esp-prof__grid { grid-template-columns: 1fr; row-gap: 40px; padding-left: 40px; }
 	.esp-prof__photo { width: 100%; max-width: 440px; height: auto; aspect-ratio: 440 / 554; }
 }
 @media (max-width: 767px) {
@@ -33,5 +34,6 @@
 	.esp-prof__creds { grid-template-columns: 1fr; row-gap: 20px; }
 	.esp-prof__btns { margin-top: 32px; }
 	.esp-prof__btns .esp-btn { width: 100%; justify-content: center; white-space: normal; }
+	.esp-prof__grid { padding-left: 20px; }
 }
 .esp-prof__body > .esp-prof__name:first-child { margin-top: 0; }

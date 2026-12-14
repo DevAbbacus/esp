@@ -504,38 +504,69 @@
 	 * Opening is animated in CSS; deep links (#question-id) open the item.
 	 * ---------------------------------------------------------------- */
 	function initAccordions() {
-		$$('[data-accordion]').forEach(function (acc) {
-			var single = acc.hasAttribute('data-accordion-single');
-			var items = $$('[data-acc-item]', acc);
-			function set(item, open) {
-				var btn = $('[data-acc-trigger]', item);
-				item.classList.toggle('is-open', open);
-				if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-			}
-			items.forEach(function (item) {
-				var btn = $('[data-acc-trigger]', item);
-				if (!btn) { return; }
-				btn.addEventListener('click', function () {
-					var open = !item.classList.contains('is-open');
-					if (single && open) { items.forEach(function (o) { if (o !== item) { set(o, false); } }); }
-					set(item, open);
-				});
-				btn.addEventListener('keydown', function (e) {
-					var i = items.indexOf(item), to = null;
-					if (e.key === 'ArrowDown') { to = items[(i + 1) % items.length]; }
-					if (e.key === 'ArrowUp') { to = items[(i - 1 + items.length) % items.length]; }
-					if (e.key === 'Home') { to = items[0]; }
-					if (e.key === 'End') { to = items[items.length - 1]; }
-					if (to) { e.preventDefault(); $('[data-acc-trigger]', to).focus(); }
-				});
-			});
-			if (location.hash) {
-				var target = $(location.hash.replace(/[^\w#-]/g, ''), acc);
-				var it = target && target.closest('[data-acc-item]');
-				if (it) { set(it, true); }
-			}
-		});
-	}
+    $$('[data-accordion]').forEach(function (acc) {
+        var items = $$('[data-acc-item]', acc);
+ 
+        function set(item, open) {
+            var btn = $('[data-acc-trigger]', item);
+ 
+            item.classList.toggle('is-open', open);
+ 
+            if (btn) {
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+        }
+ 
+        items.forEach(function (item) {
+            var btn = $('[data-acc-trigger]', item);
+ 
+            if (!btn) return;
+ 
+            btn.addEventListener('click', function () {
+                var open = !item.classList.contains('is-open');
+ 
+                // Close all other accordion items
+                if (open) {
+                    items.forEach(function (other) {
+                        if (other !== item) {
+                            set(other, false);
+                        }
+                    });
+                }
+ 
+                set(item, open);
+            });
+ 
+            btn.addEventListener('keydown', function (e) {
+                var i = items.indexOf(item);
+                var to = null;
+ 
+                if (e.key === 'ArrowDown') to = items[(i + 1) % items.length];
+                if (e.key === 'ArrowUp') to = items[(i - 1 + items.length) % items.length];
+                if (e.key === 'Home') to = items[0];
+                if (e.key === 'End') to = items[items.length - 1];
+ 
+                if (to) {
+                    e.preventDefault();
+                    $('[data-acc-trigger]', to).focus();
+                }
+            });
+        });
+ 
+        if (location.hash) {
+            var target = $(location.hash.replace(/[^\w#-]/g, ''), acc);
+            var it = target && target.closest('[data-acc-item]');
+ 
+            if (it) {
+                items.forEach(function (other) {
+                    if (other !== it) set(other, false);
+                });
+ 
+                set(it, true);
+            }
+        }
+    });
+}
 
 	/* ------------------------------------------------------------------
 	 * Forms: form[data-esp-form]. Client-side validation with inline,
@@ -783,3 +814,81 @@
 	if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 	window.ESPUtil = { $: $, $$: $$, reduced: reduced, viewer: Viewer };
 })();
+
+
+
+
+// *** Form select dropdown 
+document.querySelectorAll('.esp-apply__card select').forEach(select => {
+
+    if (select.dataset.customized) return;
+
+    select.dataset.customized = 'true';
+ 
+    const wrapper = document.createElement('div');
+
+    wrapper.className = 'custom-select-wrapper';
+ 
+    const dropdown = document.createElement('div');
+
+    dropdown.className = 'custom-select';
+ 
+    const selected = document.createElement('div');
+
+    selected.className = 'custom-select-selected';
+
+    selected.textContent = select.options[select.selectedIndex]?.text || 'Select';
+ 
+    const list = document.createElement('ul');
+
+    list.className = 'custom-select-options';
+ 
+    [...select.options].forEach((option, i) => {
+
+        const li = document.createElement('li');
+
+        li.textContent = option.text;
+
+        if (option.selected) li.classList.add('active');
+ 
+        li.onclick = () => {
+
+            if (option.disabled) return;
+
+            select.selectedIndex = i;
+
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+
+            selected.textContent = option.text;
+
+            list.querySelectorAll('li').forEach(el => el.classList.remove('active'));
+
+            li.classList.add('active');
+
+            dropdown.classList.remove('open');
+
+        };
+ 
+        list.appendChild(li);
+
+    });
+ 
+    selected.onclick = () => dropdown.classList.toggle('open');
+
+    document.addEventListener('click', e => {
+
+        if (!wrapper.contains(e.target)) dropdown.classList.remove('open');
+
+    });
+ 
+    dropdown.append(selected, list);
+
+    wrapper.appendChild(dropdown);
+
+    select.after(wrapper);
+
+    select.style.display = 'none';
+
+});
+
+ 

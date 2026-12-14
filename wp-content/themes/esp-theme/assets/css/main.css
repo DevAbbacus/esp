@@ -451,6 +451,7 @@ body.esp-viewer-open { overflow: hidden; }
 }
 .esp-filter:hover:not(:disabled) { background: var(--esp-chip); }
 .esp-filter.is-active { background: var(--esp-navy); color: #fff; }
+.esp-filter.is-active:hover { background: var(--esp-navy); color: #fff; }
 .esp-filter:disabled { opacity: .45; cursor: not-allowed; }
 :where(.esp-container) > .esp-split-head:first-child { margin-top: 0; }
 #clinics { scroll-margin-top: 120px; }
@@ -475,6 +476,7 @@ body.esp-viewer-open { overflow: hidden; }
 .esp-tag--s-lectures { background: var(--esp-chip); color: var(--esp-navy); }
 .esp-tag--s-social { background: #fff3d6; color: #8c5a00; }
 .esp-tag--s-welcome { background: var(--esp-tint); color: var(--esp-text); }
+.espcp-account .espcp-auth__main .espcp-check a { margin-left: 3px; }
 
 /* Print a single section ("#print-{id}" links) */
 @media print {
@@ -530,3 +532,14 @@ body.esp-viewer-open { overflow: hidden; }
 	.esp-drawer .esp-nav__list .espcp-nav-user__who span { max-width: none; padding: 10px 4px 8px; }
 }
 
+
+/* *** Form select dropdown  */
+.custom-select-wrapper,
+.custom-select { position: relative; width: 100%; }
+.custom-select-selected { padding: 14px 15px; border: 1px solid #c5cee0; border-radius: 8px; background: #fff; cursor: pointer; }
+.custom-select-selected::after { content: ''; position: absolute; right: 15px; top: 40%; width: 8px; height: 8px; border-right: 1.5px solid #333; border-bottom: 1.5px solid #333; transform: rotate(45deg); }
+.custom-select-options { display: none; position: absolute; top: 100%; left: 0; width: 100%; max-height: 280px; overflow-y: auto; padding: 0; margin: 5px 0; list-style: none; background: #fff; border: 1px solid #c5cee0; border-radius: 8px; z-index: 9999; box-shadow: 0 5px 15px #0002; }
+.custom-select.open .custom-select-options { display: block; }
+.custom-select-options li { padding: 10px 15px; overflow-wrap: anywhere; line-height: 1.5; cursor: pointer; }
+.custom-select-options li:hover,
+.custom-select-options li.active { background: #e8f0ff; color: #1459bd; }
