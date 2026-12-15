@@ -24,6 +24,7 @@ A WordPress plugin for selling **video packages**. Customers pay once with PayPa
 13. [Demo content (seeder)](#13-demo-content-seeder)
 14. [Roles and permissions](#14-roles-and-permissions)
 15. [Troubleshooting](#15-troubleshooting)
+16. [Languages (Polylang)](#16-languages-polylang)
 
 ---
 
@@ -279,3 +280,21 @@ Give staff only what they need, using a role editor plugin.
 | Paid but no access | **Orders → open order → Reconcile**. The 5-minute check also fixes this automatically. |
 | No emails | Configure SMTP (for example the WP Mail SMTP plugin) and use **Email Settings → Send test email to me**. |
 | Styles look wrong after an update | Hard refresh. Asset URLs change automatically when files change. |
+
+---
+
+## 16. Languages (Polylang)
+
+With Polylang or Polylang Pro and two or more languages, every part of the course platform can be managed per language. A language added later in **Languages** shows up everywhere below without any code change.
+
+**Packages and videos.** Each package and video stays **one** item. The price, the video list, purchases and access are shared by every language. The normal title and text fields are the default language (English). Below them, a **Translations** box has a section for each other language with *Title*, *Short description* and *Description*. Anything left empty shows the default language. The list screens show a **Languages** column (for example `EN · IT ✓`).
+> The plugin removes *Packages* and *Videos* from Polylang's translatable types on purpose. Polylang copies would split prices, video lists and customer access.
+
+**Video categories and tags.** Edit a category: there is a *Name* and *Description* field for each language.
+
+**Pages.** The plugin creates a copy of *Video Packages, Checkout, Payment, My Courses* and *Watch* in each language, with the same shortcode, linked as translations. This happens when an admin opens the dashboard and again when a language is added. Rename or translate the titles in **Pages**, and add the Italian pages to the Italian menu. Links inside the plugin always stay in the visitor's language. In other languages, a package opens on that language's packages page (`/it/video-packages/?package=slug`).
+
+**Labels** (login, register, plans, checkout, dashboard, player, emails, invoice PDF): go to **Languages → Translations** and filter the group **ESP Course Platform**. The invoice *Footer* and *Terms* settings are listed there too, in the group "ESP Course Platform – settings".
+
+**Emails and invoices** use the language the customer last used on the site (saved when they register, check out or visit while logged in).
+

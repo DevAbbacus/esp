@@ -51,6 +51,9 @@ final class InvoicePdf {
 		$d       = static fn( $v ) => esc_html( $v ? wp_date( $fmt, strtotime( $v . ' UTC' ) ) : '—' );
 		$credit  = 'credit' === $s['type'];
 		$seller  = (array) $s['seller'];
+		foreach ( array( 'footer', 'terms' ) as $k ) { // Translated on Languages → Translations.
+			$seller[ $k ] = \ESP\CoursePlatform\Support\I18n::setting_text( (string) ( $seller[ $k ] ?? '' ) );
+		}
 		$buyer   = (array) $s['buyer'];
 		$logo    = '';
 		if ( ! empty( $seller['logo_id'] ) ) {

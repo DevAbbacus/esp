@@ -48,15 +48,13 @@ $err      = static function ( $k ) use ( $errors ) {
 				<input type="hidden" name="redirect_to" value="<?php echo esc_url( $vars['redirect'] ); ?>">
 				<?php wp_nonce_field( 'espcp_login', '_espcp_nonce' ); ?>
 				<p class="espcp-field">
-					<label for="espcp-log"><?php esc_html_e( 'Email or username', 'esp-course-platform' ); ?></label>
+					<label for="espcp-log"><?php esc_html_e( 'Email', 'esp-course-platform' ); ?></label>
 					<input id="espcp-log" name="log" type="text" autocomplete="username" required value="<?php echo $is_reg ? '' : esc_attr( $posted( 'log' ) ); ?>">
 				</p>
 				<p class="espcp-field espcp-field--pw">
-					<span class="espcp-field__row">
-						<label for="espcp-pwd"><?php esc_html_e( 'Password', 'esp-course-platform' ); ?></label>
-						<a class="espcp-link espcp-auth__forgot" href="<?php echo esc_url( $vars['lost_url'] ); ?>"><?php esc_html_e( 'Forgot password?', 'esp-course-platform' ); ?></a>
-					</span>
+					<label for="espcp-pwd"><?php esc_html_e( 'Password', 'esp-course-platform' ); ?></label>
 					<span class="espcp-pw"><input id="espcp-pwd" name="pwd" type="password" autocomplete="current-password" required><?php echo $eye; // phpcs:ignore ?></span>
+					<span class="espcp-auth__forgot-row"><a class="espcp-link espcp-auth__forgot" href="<?php echo esc_url( $vars['lost_url'] ); ?>"><?php esc_html_e( 'Forgot password?', 'esp-course-platform' ); ?></a></span>
 				</p>
 				<p class="espcp-check"><label><input type="checkbox" name="rememberme" value="1"> <?php esc_html_e( 'Keep me logged in', 'esp-course-platform' ); ?></label></p>
 				<button class="espcp-btn espcp-btn--block espcp-btn--navy" type="submit"><?php esc_html_e( 'Log in', 'esp-course-platform' ); ?></button>

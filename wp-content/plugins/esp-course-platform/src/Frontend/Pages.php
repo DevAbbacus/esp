@@ -8,6 +8,7 @@
 namespace ESP\CoursePlatform\Frontend;
 
 use ESP\CoursePlatform\Payments\PayPalClient;
+use ESP\CoursePlatform\Support\I18n;
 use ESP\CoursePlatform\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -36,6 +37,24 @@ final class Pages {
 		add_filter( 'body_class', array( self::class, 'body_class' ) );
 		add_filter( 'wp_nav_menu_items', array( self::class, 'account_menu_item' ), 20, 2 );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'header_style' ), 20 );
+		add_action( 'admin_init', array( self::class, 'ensure_translations' ) );
+		add_filter( 'document_title_parts', array( self::class, 'package_document_title' ) );
+	}
+
+	/**
+	 * Browser title of a package shown on the packages page (?package=slug).
+	 *
+	 * @param array<string,string> $parts Title parts.
+	 * @return array<string,string>
+	 */
+	public static function package_document_title( $parts ) {
+		if ( is_page() && in_array( get_queried_object_id(), self::all_ids( 'packages' ), true ) ) {
+			$id = Shortcodes::requested_package();
+			if ( $id ) {
+				$parts['title'] = wp_strip_all_tags( get_the_title( $id ) );
+			}
+		}
+		return $parts;
 	}
 
 	/**
@@ -124,14 +143,108 @@ final class Pages {
 		update_option( self::OPTION, $ids, false );
 	}
 
+	/** Page id in the current language (Polylang translation when it exists). */
 	public static function id( string $key ): int {
+		$id = self::base_id( $key );
+		if ( $id && function_exists( 'pll_get_post' ) && I18n::lang() ) {
+			$tr = (int) pll_get_post( $id, I18n::lang() );
+			if ( $tr && 'publish' === get_post_status( $tr ) ) {
+				return $tr;
+			}
+		}
+		return $id;
+	}
+
+	/** Page id as stored (default language). */
+	public static function base_id( string $key ): int {
 		$ids = get_option( self::OPTION, array() );
 		return (int) ( $ids[ $key ] ?? 0 );
+	}
+
+	/**
+	 * With Polylang: give every plugin page a language and a translation in
+	 * every language (created as a copy with the same shortcode). Runs again
+	 * whenever a language is added. Existing translations are never touched.
+	 */
+	public static function ensure_translations(): void {
+		if ( ! I18n::multilingual() || ! function_exists( 'pll_set_post_language' ) || ! function_exists( 'pll_save_post_translations' ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$langs = array_keys( I18n::languages() );
+		$sig   = md5( wp_json_encode( array( $langs, get_option( self::OPTION ) ) ) );
+		if ( get_option( 'espcp_pages_i18n' ) === $sig ) {
+			return;
+		}
+		$default = I18n::default_lang();
+		foreach ( self::PAGES as $key => $def ) {
+			$base = self::base_id( $key );
+			$page = $base ? get_post( $base ) : null;
+			if ( ! $page || 'page' !== $page->post_type ) {
+				continue;
+			}
+			$base_lang = function_exists( 'pll_get_post_language' ) ? (string) pll_get_post_language( $base ) : '';
+			if ( '' === $base_lang ) {
+				pll_set_post_language( $base, $default );
+				$base_lang = $default;
+			}
+			$group = function_exists( 'pll_get_post_translations' ) ? (array) pll_get_post_translations( $base ) : array();
+			$group[ $base_lang ] = $base;
+			$changed = false;
+			foreach ( $langs as $lang ) {
+				if ( ! empty( $group[ $lang ] ) && get_post( (int) $group[ $lang ] ) ) {
+					continue;
+				}
+				$new = wp_insert_post(
+					array(
+						'post_type'    => 'page',
+						'post_status'  => 'publish',
+						'post_title'   => $page->post_title,
+						'post_content' => $page->post_content,
+						'post_name'    => $page->post_name . '-' . $lang,
+					),
+					true
+				);
+				if ( is_wp_error( $new ) ) {
+					continue;
+				}
+				pll_set_post_language( (int) $new, $lang );
+				// Polylang Pro allows the same slug in each language (/it/checkout/); otherwise WordPress keeps "-{lang}".
+				wp_update_post( array( 'ID' => (int) $new, 'post_name' => $page->post_name ) );
+				$group[ $lang ] = (int) $new;
+				$changed        = true;
+			}
+			if ( $changed ) {
+				pll_save_post_translations( array_map( 'intval', $group ) );
+			}
+		}
+		update_option( 'espcp_pages_i18n', $sig, false );
+	}
+
+	/** Every page id (all languages) for a key. @return int[] */
+	public static function all_ids( string $key ): array {
+		$base = self::base_id( $key );
+		$ids  = array( $base );
+		if ( $base && function_exists( 'pll_get_post_translations' ) ) {
+			$ids = array_merge( $ids, array_values( (array) pll_get_post_translations( $base ) ) );
+		}
+		return array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
 	}
 
 	public static function url( string $key ): string {
 		$id = self::id( $key );
 		return $id ? (string) get_permalink( $id ) : home_url( '/' );
+	}
+
+	/**
+	 * Package detail link. Other languages open the details on the translated
+	 * "Video packages" page (/it/video-packages/?package=slug) so the page,
+	 * menu and labels stay in that language.
+	 */
+	public static function package_url( \WP_Post $p ): string {
+		if ( I18n::translating() && self::base_id( 'packages' ) ) {
+			return add_query_arg( 'package', $p->post_name, self::url( 'packages' ) );
+		}
+		return (string) get_permalink( $p );
 	}
 
 	public static function watch_url( int $video_id ): string {
@@ -153,7 +266,7 @@ final class Pages {
 		}
 		$id = get_queried_object_id();
 		foreach ( self::PAGES as $key => $def ) {
-			if ( $def[3] && self::id( $key ) === $id ) {
+			if ( $def[3] && in_array( $id, self::all_ids( $key ), true ) ) {
 				return true;
 			}
 		}
@@ -187,10 +300,10 @@ final class Pages {
 	 * @return string[]
 	 */
 	public static function body_class( array $classes ): array {
-		if ( is_singular( 'cp_package' ) || self::is_private_page() || ( is_page() && self::id( 'packages' ) === get_queried_object_id() ) ) {
+		if ( is_singular( 'cp_package' ) || self::is_private_page() || ( is_page() && in_array( get_queried_object_id(), self::all_ids( 'packages' ), true ) ) ) {
 			$classes[] = 'espcp-page';
 			foreach ( array_keys( self::PAGES ) as $key ) {
-				if ( is_page() && self::id( $key ) === get_queried_object_id() ) {
+				if ( is_page() && in_array( get_queried_object_id(), self::all_ids( $key ), true ) ) {
 					$classes[] = 'espcp-page--' . $key;
 				}
 			}

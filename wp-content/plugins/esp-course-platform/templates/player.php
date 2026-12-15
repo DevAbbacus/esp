@@ -131,10 +131,11 @@ $chev       = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 						</li>
 					<?php endif; ?>
 				</ul>
-				<?php if ( trim( $v->post_content ) ) : ?>
-					<div class="espcp-lesson__body espcp-prose"><?php echo wp_kses_post( wpautop( $v->post_content ) ); ?></div>
-				<?php elseif ( has_excerpt( $v ) ) : ?>
-					<div class="espcp-lesson__body espcp-prose"><p><?php echo esc_html( get_the_excerpt( $v ) ); ?></p></div>
+				<?php $espcp_body = \ESP\CoursePlatform\Support\I18n::content( (int) $v->ID ); $espcp_ex = \ESP\CoursePlatform\Support\I18n::excerpt( (int) $v->ID ); ?>
+				<?php if ( trim( $espcp_body ) ) : ?>
+					<div class="espcp-lesson__body espcp-prose"><?php echo wp_kses_post( wpautop( $espcp_body ) ); ?></div>
+				<?php elseif ( trim( $espcp_ex ) ) : ?>
+					<div class="espcp-lesson__body espcp-prose"><p><?php echo esc_html( $espcp_ex ); ?></p></div>
 				<?php endif; ?>
 			</div>
 		</div>

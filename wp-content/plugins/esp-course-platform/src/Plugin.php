@@ -28,6 +28,7 @@ final class Plugin {
 		Media\DevDelivery::maybe_serve(); // Dev-only; no-op unless explicitly enabled.
 
 		add_action( 'init', array( Media\ContentTypes::class, 'register' ) );
+		Support\I18n::init();
 		Media\Library::init();
 		Billing\Invoices::init();
 		Notifications\Emails::init();
@@ -40,6 +41,7 @@ final class Plugin {
 			Admin\Menu::init();
 			Admin\VideoEditor::init();
 			Admin\PackageEditor::init();
+			Admin\Translations::init();
 		}
 
 		add_filter( 'cron_schedules', array( self::class, 'schedules' ) );

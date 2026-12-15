@@ -156,6 +156,7 @@ final class Account {
 			return;
 		}
 		update_user_meta( $uid, 'espcp_billing', array( 'name' => $name, 'email' => $email ) );
+		\ESP\CoursePlatform\Support\I18n::save_user_lang( (int) $uid );
 		wp_set_current_user( $uid );
 		wp_set_auth_cookie( $uid, false, is_ssl() );
 		do_action( 'espcp_customer_registered', $uid );

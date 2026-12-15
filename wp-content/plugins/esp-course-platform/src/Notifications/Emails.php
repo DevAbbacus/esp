@@ -13,6 +13,7 @@ use ESP\CoursePlatform\Billing\Orders;
 use ESP\CoursePlatform\Frontend\Pages;
 use ESP\CoursePlatform\Support\Dates;
 use ESP\CoursePlatform\Support\Db;
+use ESP\CoursePlatform\Support\I18n;
 use ESP\CoursePlatform\Support\Jobs;
 use ESP\CoursePlatform\Support\Money;
 use ESP\CoursePlatform\Support\Schema;
@@ -26,11 +27,12 @@ defined( 'ABSPATH' ) || exit;
 final class Emails {
 
 	public static function init(): void {
-		Jobs::register( 'email_purchase', static fn( array $j ) => self::purchase( (int) $j['object_id'] ) );
-		Jobs::register( 'email_invoice', static fn( array $j ) => self::invoice( (int) $j['object_id'] ) );
-		Jobs::register( 'email_refund', static fn( array $j ) => self::refund( (int) $j['object_id'] ) );
-		Jobs::register( 'email_reminder', static fn( array $j ) => self::send_queued( $j['payload'] ) );
-		Jobs::register( 'email_expired', static fn( array $j ) => self::send_queued( $j['payload'] ) );
+		// Each email is written in the customer's language (the one they last used on the site).
+		Jobs::register( 'email_purchase', static fn( array $j ) => I18n::for_user( (int) ( Orders::get( (int) $j['object_id'] )['user_id'] ?? 0 ), static fn() => self::purchase( (int) $j['object_id'] ) ) );
+		Jobs::register( 'email_invoice', static fn( array $j ) => I18n::for_user( (int) ( Db::row( 'invoices', (int) $j['object_id'] )['user_id'] ?? 0 ), static fn() => self::invoice( (int) $j['object_id'] ) ) );
+		Jobs::register( 'email_refund', static fn( array $j ) => I18n::for_user( (int) ( Db::row( 'credit_notes', (int) $j['object_id'] )['user_id'] ?? 0 ), static fn() => self::refund( (int) $j['object_id'] ) ) );
+		Jobs::register( 'email_reminder', static fn( array $j ) => I18n::for_user( (int) ( Db::row( 'entitlements', (int) ( $j['payload']['entitlement'] ?? 0 ) )['user_id'] ?? 0 ), static fn() => self::send_queued( $j['payload'] ) ) );
+		Jobs::register( 'email_expired', static fn( array $j ) => I18n::for_user( (int) ( Db::row( 'entitlements', (int) ( $j['payload']['entitlement'] ?? 0 ) )['user_id'] ?? 0 ), static fn() => self::send_queued( $j['payload'] ) ) );
 	}
 
 	/**
@@ -74,7 +76,7 @@ final class Emails {
 			. '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:10px;overflow:hidden">'
 			. '<tr><td style="background:#113275;color:#fff;padding:20px 28px;font-size:18px;font-weight:bold">' . $site . '</td></tr>'
 			. '<tr><td style="padding:28px;font-size:15px;line-height:1.6"><h1 style="font-size:20px;color:#113275;margin:0 0 14px">' . esc_html( $title ) . '</h1>' . $inner . '</td></tr>'
-			. '<tr><td style="padding:16px 28px;background:#f3f6fb;font-size:12px;color:#4c5b6d">' . esc_html( (string) Settings::get( 'invoice.footer' ) ?: $site ) . '</td></tr>'
+			. '<tr><td style="padding:16px 28px;background:#f3f6fb;font-size:12px;color:#4c5b6d">' . esc_html( I18n::setting_text( (string) Settings::get( 'invoice.footer' ) ) ?: $site ) . '</td></tr>'
 			. '</table></td></tr></table></body></html>';
 	}
 

@@ -245,7 +245,7 @@ final class Invoices {
 			throw new \RuntimeException( 'Document not found.' );
 		}
 		$snapshot = json_decode( (string) $row['snapshot'], true );
-		$pdf      = InvoicePdf::render( $snapshot );
+		$pdf      = \ESP\CoursePlatform\Support\I18n::for_user( (int) ( $row['user_id'] ?? 0 ), static fn() => InvoicePdf::render( $snapshot ) ); // Customer's language.
 		$dir      = 'invoices/' . substr( (string) $row['issued_at'], 0, 4 );
 		wp_mkdir_p( Storage::path( $dir ) );
 		$rel = $row['pdf_path'] ?: $dir . '/' . sanitize_file_name( $row['number'] ) . '-' . substr( Db::uuid(), 0, 12 ) . '.pdf';

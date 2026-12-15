@@ -29,7 +29,7 @@
 		return fetch( url, {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
+			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce, 'X-ESPCP-Lang': cfg.lang || '' },
 			body: JSON.stringify( body || {} )
 		} ).then( function ( r ) {
 			return r.json().catch( function () { return {}; } ).then( function ( data ) {

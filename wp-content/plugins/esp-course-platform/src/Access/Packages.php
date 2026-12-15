@@ -11,6 +11,7 @@ use ESP\CoursePlatform\Media\Assets;
 use ESP\CoursePlatform\Support\Audit;
 use ESP\CoursePlatform\Support\Dates;
 use ESP\CoursePlatform\Support\Db;
+use ESP\CoursePlatform\Support\I18n;
 use ESP\CoursePlatform\Support\Schema;
 use ESP\CoursePlatform\Support\Settings;
 
@@ -49,9 +50,15 @@ final class Packages {
 			'duration_value' => max( 1, (int) ( get_post_meta( $id, '_cp_duration_value', true ) ?: 6 ) ),
 			'duration_unit'  => in_array( get_post_meta( $id, '_cp_duration_unit', true ), Dates::UNITS, true ) ? (string) get_post_meta( $id, '_cp_duration_unit', true ) : 'months',
 			'order'          => (int) $p->menu_order,
-			'url'            => get_permalink( $p ),
-			'excerpt'        => has_excerpt( $p ) ? get_the_excerpt( $p ) : wp_trim_words( wp_strip_all_tags( $p->post_content ), 30 ),
+			'url'            => \ESP\CoursePlatform\Frontend\Pages::package_url( $p ),
+			'excerpt'        => self::excerpt( $p ),
 		);
+	}
+
+	/** Short description in the current language (falls back to the trimmed description). */
+	public static function excerpt( \WP_Post $p ): string {
+		$ex = I18n::excerpt( $p->ID );
+		return '' !== trim( $ex ) ? $ex : wp_trim_words( wp_strip_all_tags( I18n::content( $p->ID ) ), 30 );
 	}
 
 	/** Purchasable = published, public or hidden-but-linked, price > 0 and valid currency. */

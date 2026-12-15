@@ -46,6 +46,13 @@ final class Shortcodes {
 	 */
 	public static function packages( $atts = array() ): string {
 		self::style();
+		$detail = self::requested_package();
+		if ( $detail ) {
+			// Package details on the (translated) packages page: /it/video-packages/?package=slug.
+			return '<div class="espcp-pkgpage"><p class="espcp-eyebrow"><a href="' . esc_url( remove_query_arg( 'package' ) ) . '">' . esc_html__( 'Video packages', 'esp-course-platform' ) . '</a></p>'
+				. '<h2 class="esp-h2 espcp-pkgpage__title">' . esc_html( get_the_title( $detail ) ) . '</h2>'
+				. self::package( array( 'id' => $detail ) ) . '</div>';
+		}
 		wp_enqueue_script( 'espcp-packages' );
 		$atts = shortcode_atts( array( 'per_page' => 6 ), (array) $atts );
 		$per  = max( 1, min( 48, (int) $atts['per_page'] ) );
@@ -153,6 +160,16 @@ final class Shortcodes {
 				'base'     => remove_query_arg( array( 'cp_q', 'cp_topic', 'cp_length', 'cp_sort', 'cp_page' ) ),
 			)
 		);
+	}
+
+	/** Published package named by ?package= (slug or id), else 0. */
+	public static function requested_package(): int {
+		$raw = isset( $_GET['package'] ) ? sanitize_title( wp_unslash( $_GET['package'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $raw ) {
+			return 0;
+		}
+		$post = ctype_digit( $raw ) ? get_post( (int) $raw ) : get_page_by_path( $raw, OBJECT, 'cp_package' );
+		return ( $post && 'cp_package' === $post->post_type && 'publish' === $post->post_status ) ? (int) $post->ID : 0;
 	}
 
 	/**
@@ -339,6 +356,7 @@ final class Shortcodes {
 				array(
 					'rest'    => esc_url_raw( rest_url( 'course-platform/v1/' ) ),
 					'nonce'   => wp_create_nonce( 'wp_rest' ),
+					'lang'    => \ESP\CoursePlatform\Support\I18n::lang(),
 					'videoId' => $video_id,
 					'next'    => self::next_url( $playlist, $video_id ),
 					'i18n'    => array(

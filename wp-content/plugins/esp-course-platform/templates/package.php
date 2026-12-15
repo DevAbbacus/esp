@@ -26,7 +26,7 @@ $active = $access && $access['active'];
 		<?php if ( has_post_thumbnail( $p['id'] ) ) : ?>
 			<div class="espcp-package__cover"><?php echo get_the_post_thumbnail( $p['id'], 'large' ); ?></div>
 		<?php endif; ?>
-		<div class="espcp-prose"><?php echo apply_filters( 'the_content', get_post_field( 'post_content', $p['id'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+		<div class="espcp-prose"><?php echo apply_filters( 'the_content', \ESP\CoursePlatform\Support\I18n::content( (int) $p['id'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 
 		<h2 class="espcp-h3"><?php esc_html_e( 'Videos in this package', 'esp-course-platform' ); ?></h2>
 		<?php if ( ! $videos ) : ?>

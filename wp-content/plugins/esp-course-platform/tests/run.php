@@ -549,6 +549,38 @@ try {
 	} else {
 		ESPCP_T::ok( is_array( $s5 ), 'short entitlement stream starts', is_wp_error( $s5 ) ? $s5->get_error_code() : '' );
 	}
+
+	/* ============================================================== Multilingual (Polylang) */
+	ESPCP_T::group( 'Multilingual (Polylang)' );
+	$ml_title = get_post_field( 'post_title', $pA );
+	if ( ! function_exists( 'pll_languages_list' ) ) {
+		ESPCP_T::ok( ! \ESP\CoursePlatform\Support\I18n::multilingual() && \ESP\CoursePlatform\Frontend\Pages::id( 'checkout' ) === \ESP\CoursePlatform\Frontend\Pages::base_id( 'checkout' ) && $ml_title === Packages::get( $pA )['title'], 'without Polylang nothing changes' );
+		// Minimal Polylang stand-in: EN default + IT.
+		$GLOBALS['espcp_t_lang'] = 'en';
+		function pll_current_language( $f = 'slug' ) { return $GLOBALS['espcp_t_lang']; }
+		function pll_default_language( $f = 'slug' ) { return 'en'; }
+		function pll_languages_list( $a = array() ) { $f = $a['fields'] ?? 'slug'; return 'name' === $f ? array( 'English', 'Italiano' ) : ( 'locale' === $f ? array( 'en_US', 'it_IT' ) : array( 'en', 'it' ) ); }
+		function pll_translate_string( $s, $l ) { return ( 'it' === $l && 'Video packages' === $s ) ? 'Pacchetti video' : $s; }
+		$ml = \ESP\CoursePlatform\Support\I18n::class;
+		$ml::save_post_texts( $pA, array( 'it' => array( 'title' => 'Pacchetto <b>A</b>', 'excerpt' => 'Breve', 'content' => '<p>Testo</p><script>x</script>' ) ) );
+		$ml::save_post_texts( $v1, array( 'it' => array( 'title' => 'Lezione uno', 'excerpt' => '', 'content' => '' ) ) );
+		ESPCP_T::ok( ! isset( apply_filters( 'pll_get_post_types', array( 'cp_package' => 1, 'cp_video' => 1 ), true )['cp_package'] ), 'packages stay one record (Polylang does not copy them)' );
+		ESPCP_T::eq( Packages::get( $pA )['title'], $ml_title, 'EN shows the default title' );
+		$GLOBALS['espcp_t_lang'] = 'it';
+		ESPCP_T::eq( Packages::get( $pA )['title'], 'Pacchetto A', 'IT shows the Italian title (tags stripped)' );
+		ESPCP_T::eq( Packages::get( $pA )['excerpt'], 'Breve', 'IT short description' );
+		ESPCP_T::ok( false === strpos( $ml::content( $pA ), '<script' ) && false !== strpos( $ml::content( $pA ), 'Testo' ), 'IT description saved safely' );
+		ESPCP_T::eq( Packages::videos( $pA )[0]['title'] ?? '', 'Lezione uno', 'IT video title in the package list' );
+		ESPCP_T::eq( Packages::get( $pA )['price_minor'], (int) get_post_meta( $pA, '_cp_price_minor', true ), 'price shared by every language' );
+		ESPCP_T::eq( $ml::with_lang( 'it', static fn() => __( 'Video packages', 'esp-course-platform' ) ), 'Pacchetti video', 'labels translated in the customer language (emails, PDF)' );
+		$GLOBALS['espcp_t_lang'] = 'en';
+		ESPCP_T::eq( get_the_title( $v1 ), get_post_field( 'post_title', $v1 ), 'EN video title unchanged' );
+		ESPCP_T::ok( in_array( 'Log in to watch your courses', $ml::strings(), true ), 'front-end labels listed for Languages → Translations' );
+		delete_post_meta( $pA, $ml::META );
+		delete_post_meta( $v1, $ml::META );
+	} else {
+		ESPCP_T::ok( true, 'Polylang is active: multilingual stand-in tests skipped' );
+	}
 } catch ( \Throwable $e ) {
 	ESPCP_T::ok( false, 'UNCAUGHT ' . get_class( $e ), $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine() );
 } finally {

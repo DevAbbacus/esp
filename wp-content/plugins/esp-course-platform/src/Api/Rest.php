@@ -303,6 +303,7 @@ final class Rest {
 		try {
 			$billing = Orders::clean_billing( (array) $r->get_param( 'billing' ) );
 			update_user_meta( $uid, 'espcp_billing', $billing );
+			\ESP\CoursePlatform\Support\I18n::save_user_lang( $uid ); // Emails and invoice in the language used at checkout.
 			$res = Checkout::start( $uid, absint( $r->get_param( 'package_id' ) ), $billing );
 		} catch ( \InvalidArgumentException | \DomainException $e ) {
 			return new WP_Error( 'checkout_error', $e->getMessage(), array( 'status' => 400 ) );

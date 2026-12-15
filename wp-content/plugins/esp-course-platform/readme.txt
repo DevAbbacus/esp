@@ -1,7 +1,7 @@
 === ESP Course Platform ===
 Requires at least: 6.4
 Requires PHP: 8.1
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 
 Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices and protected HLS streaming.
@@ -9,6 +9,11 @@ Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices
 See docs/SETUP.md before activating on a production server. Production requires NGINX (auth_request), FFmpeg and a CLI worker.
 
 == Changelog ==
+
+= 1.3.0 =
+* Multilingual with Polylang / Polylang Pro: a Translations box on packages and videos (title, short description, description per language), per-language names on video categories and tags, and a Languages column.
+* Plugin pages (packages, checkout, payment, my courses, watch) get a translated copy for every language, including languages added later; all plugin links follow the visitor's language.
+* Front-end labels, emails and invoice PDF are translatable in Languages → Translations (group "ESP Course Platform"); emails and invoices use the customer's language.
 
 = 1.2.1 =
 * Private storage may live in wp-content/uploads on Apache/LiteSpeed: stronger deny-all .htaccess (Apache 2.2 and 2.4), and a System Status live check that the folder is refused to browsers (setup guide, Part H5).
