@@ -86,3 +86,4 @@ temp/
 # Server-side config backups (contain secrets)
 wp-config*.bak*
 wp-config*.old
+wp-content/ai1wm-backups/
