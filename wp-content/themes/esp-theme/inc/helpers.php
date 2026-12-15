@@ -242,8 +242,10 @@ function esp_opt( $name ) {
 			$vals  = esp_unflatten(
 				array( $name => $schema[ $name ] ),
 				function ( $n ) {
-					$v = get_option( 'options_' . $n, null );
-					return $v;
+					// Current language first (Polylang), then the default language.
+					$id = function_exists( 'esp_pll_options_id' ) ? esp_pll_options_id() : 'options';
+					$v  = 'options' !== $id ? get_option( $id . '_' . $n, null ) : null;
+					return null !== $v ? $v : get_option( 'options_' . $n, null );
 				}
 			);
 			$value = $vals[ $name ];

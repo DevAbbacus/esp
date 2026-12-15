@@ -15,6 +15,7 @@ require_once ESP_DIR . '/inc/helpers.php';
 require_once ESP_DIR . '/inc/fields.php';
 require_once ESP_DIR . '/inc/setup.php';
 require_once ESP_DIR . '/inc/options.php';
+require_once ESP_DIR . '/inc/polylang.php';
 require_once ESP_DIR . '/inc/blocks.php';
 require_once ESP_DIR . '/inc/courses.php';
 require_once ESP_DIR . '/inc/gallery.php';

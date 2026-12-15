@@ -24,6 +24,7 @@ function esp_options_schema() {
 			'type'         => 'repeater',
 			'layout'       => 'table',
 			'label'        => 'Language switcher',
+			'instructions' => 'Not used while Polylang is active: the top bar then lists every Polylang language automatically.',
 			'button_label' => 'Add language',
 			'fields'       => array(
 				'label'   => 'text',

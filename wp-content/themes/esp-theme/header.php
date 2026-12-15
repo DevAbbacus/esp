@@ -7,7 +7,7 @@
 
 $esp_logo  = esp_opt( 'logo' );
 $esp_email = esp_opt( 'email' );
-$esp_langs = (array) esp_opt( 'languages' );
+$esp_langs = esp_languages();
 $esp_chip  = esp_link( esp_opt( 'header_chip' ) );
 if ( function_exists( 'esp_get_next_course' ) ) {
 	$esp_next = esp_get_next_course();
@@ -52,7 +52,7 @@ $esp_cta   = esp_opt( 'header_cta' );
 						<?php if ( ! empty( $l['current'] ) ) : ?>
 							<span class="is-current" aria-current="true"><?php echo esc_html( $l['label'] ); ?></span>
 						<?php else : ?>
-							<a href="<?php echo esc_url( esp_url( $l['url'] ) ); ?>" hreflang="<?php echo esc_attr( strtolower( $l['label'] ) ); ?>"><?php echo esc_html( $l['label'] ); ?></a>
+							<a href="<?php echo esc_url( $l['url'] ); ?>" hreflang="<?php echo esc_attr( $l['code'] ); ?>" lang="<?php echo esc_attr( $l['code'] ); ?>"><?php echo esc_html( $l['label'] ); ?></a>
 						<?php endif; ?>
 					<?php endforeach; ?>
 				</nav>
