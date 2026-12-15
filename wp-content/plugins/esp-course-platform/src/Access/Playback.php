@@ -28,6 +28,7 @@ final class Playback {
 	 * @return array{code:string,status:int,entitlement:array<string,mixed>|null,asset:array<string,mixed>|null}
 	 */
 	public static function authorise( int $user_id, int $video_id ): array {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Progress and access are kept on the English video.
 		$deny = static fn( string $code, int $status ) => array( 'code' => $code, 'status' => $status, 'entitlement' => null, 'asset' => null );
 		if ( ! $user_id ) {
 			return $deny( 'login_required', 401 );
@@ -64,6 +65,7 @@ final class Playback {
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function start( int $user_id, int $video_id ) {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Progress and access are kept on the English video.
 		$limit = max( 5, (int) Settings::get( 'stream.rate_playback_per_min', 20 ) );
 		if ( ! RateLimit::hit( 'play:' . $user_id, $limit, 60 ) ) {
 			return new \WP_Error( 'rate_limited', __( 'Too many requests. Please wait a moment.', 'esp-course-platform' ), array( 'status' => 429 ) );
@@ -230,6 +232,7 @@ final class Playback {
 	}
 
 	public static function save_progress( int $user_id, int $video_id, int $position, int $duration ): void {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Progress and access are kept on the English video.
 		global $wpdb;
 		$t        = Schema::table( 'watch_progress' );
 		$position = max( 0, $position );
@@ -247,6 +250,7 @@ final class Playback {
 
 	/** Resume position (0 when completed or near the end). */
 	public static function position( int $user_id, int $video_id ): int {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Progress and access are kept on the English video.
 		global $wpdb;
 		$t   = Schema::table( 'watch_progress' );
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT position_s, duration_s FROM {$t} WHERE user_id = %d AND video_id = %d", $user_id, $video_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

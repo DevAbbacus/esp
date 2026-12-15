@@ -41,7 +41,6 @@ final class Plugin {
 			Admin\Menu::init();
 			Admin\VideoEditor::init();
 			Admin\PackageEditor::init();
-			Admin\Translations::init();
 		}
 
 		add_filter( 'cron_schedules', array( self::class, 'schedules' ) );

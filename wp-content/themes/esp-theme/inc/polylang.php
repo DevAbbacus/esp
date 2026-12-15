@@ -224,8 +224,157 @@ add_action(
 		foreach ( esp_pll_theme_strings() as $s ) {
 			pll_register_string( wp_html_excerpt( $s, 40, '…' ), $s, 'ESP theme', strlen( $s ) > 80 );
 		}
+		foreach ( esp_pll_choice_labels() as $s ) {
+			pll_register_string( wp_html_excerpt( $s, 40, '…' ), $s, 'ESP theme', false );
+		}
 	}
 );
+
+/**
+ * Dropdown / radio / checkbox choice labels of the theme's SCF fields
+ * (programme session types and the like), including fields added in the SCF screens.
+ *
+ * @return string[]
+ */
+function esp_pll_choice_labels() {
+	if ( ! function_exists( 'acf_get_field_groups' ) || ! function_exists( 'acf_get_fields' ) ) {
+		return array();
+	}
+	$out  = array();
+	$walk = function ( $fields ) use ( &$walk, &$out ) {
+		foreach ( (array) $fields as $f ) {
+			if ( ! empty( $f['choices'] ) && is_array( $f['choices'] ) ) {
+				foreach ( $f['choices'] as $label ) {
+					if ( is_string( $label ) && '' !== trim( $label ) ) {
+						$out[] = $label;
+					}
+				}
+			}
+			foreach ( array( 'sub_fields', 'layouts' ) as $k ) {
+				if ( ! empty( $f[ $k ] ) ) {
+					$walk( 'layouts' === $k ? array_merge( ...array_map( static fn( $l ) => (array) ( $l['sub_fields'] ?? array() ), (array) $f[ $k ] ) ) : $f[ $k ] );
+				}
+			}
+		}
+	};
+	foreach ( acf_get_field_groups() as $group ) {
+		$walk( acf_get_fields( $group ) );
+	}
+	// Course names (translated with the course itself) and contact form names are content, not labels.
+	$dynamic = array_values( function_exists( 'esp_course_choices' ) ? esp_course_choices() : array() );
+	if ( function_exists( 'esp_cf7_form_choices' ) ) {
+		$dynamic = array_merge( $dynamic, array_slice( array_values( esp_cf7_form_choices() ), 1 ) );
+	}
+	return array_values( array_diff( array_unique( $out ), $dynamic ) );
+}
+
+/**
+ * Fill in the starting Italian (inc/content/choices-it.php) for every choice label
+ * that has no translation yet. Runs once per change of that file; translations
+ * typed on Languages → Translations are never overwritten.
+ */
+add_action(
+	'admin_init',
+	function () {
+		if ( ! esp_pll_active() || ! class_exists( 'PLL_MO' ) || ! function_exists( 'PLL' ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$file  = ESP_DIR . '/inc/content/choices-it.php';
+		$stamp = (string) filemtime( $file );
+		if ( get_option( 'esp_choices_it_seeded' ) === $stamp ) {
+			return;
+		}
+		$lang = PLL()->model->get_language( 'it' );
+		if ( $lang ) {
+			$map = (array) include $file;
+			$mo  = new PLL_MO();
+			$mo->import_from_db( $lang );
+			$added = 0;
+			foreach ( $map as $en => $it ) {
+				if ( $mo->translate( $en ) === $en && $it !== $en ) {
+					$mo->add_entry( $mo->make_entry( $en, $it ) );
+					++$added;
+				}
+			}
+			if ( $added ) {
+				$mo->export_to_db( $lang );
+			}
+		}
+		update_option( 'esp_choices_it_seeded', $stamp, false );
+	}
+);
+
+/**
+ * Language of the post being edited in the admin (block editor, AJAX block
+ * forms, and "+" new translations), or '' when not editing a post.
+ */
+function esp_pll_edit_lang() {
+	if ( ! function_exists( 'pll_get_post_language' ) ) {
+		return '';
+	}
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only: picks a display language.
+	if ( ! empty( $_GET['new_lang'] ) ) {
+		return sanitize_key( wp_unslash( $_GET['new_lang'] ) );
+	}
+	$pid = 0;
+	foreach ( array( 'post_id', 'post' ) as $k ) {
+		if ( ! empty( $_REQUEST[ $k ] ) && is_numeric( $_REQUEST[ $k ] ) ) {
+			$pid = (int) $_REQUEST[ $k ];
+			break;
+		}
+	}
+	// phpcs:enable
+	if ( ! $pid && ! empty( $GLOBALS['post'] ) && $GLOBALS['post'] instanceof WP_Post ) {
+		$pid = (int) $GLOBALS['post']->ID;
+	}
+	return $pid ? (string) pll_get_post_language( $pid ) : '';
+}
+
+/**
+ * Show dropdown choices in the language of the course/page being edited
+ * (the same translations as Languages → Translations, group "ESP theme").
+ * Only labels change; the saved values (theory, workshop, live…) stay the same.
+ */
+foreach ( array( 'select', 'radio', 'checkbox', 'button_group' ) as $esp_choice_type ) {
+	add_filter(
+		'acf/load_field/type=' . $esp_choice_type,
+		function ( $field ) {
+			if ( ! is_admin() || empty( $field['choices'] ) || ! is_array( $field['choices'] ) || ! function_exists( 'pll_translate_string' ) ) {
+				return $field;
+			}
+			// Never on the SCF field editor itself, where the labels are edited.
+			if ( function_exists( 'get_current_screen' ) && get_current_screen() && 'acf-field-group' === get_current_screen()->post_type ) {
+				return $field;
+			}
+			$lang = esp_pll_edit_lang();
+			if ( '' === $lang && function_exists( 'get_current_screen' ) && get_current_screen() && false !== strpos( (string) get_current_screen()->id, 'esp-settings' ) ) {
+				$lang = esp_pll_options_lang(); // ESP Settings: language picked in the admin bar.
+			}
+			if ( '' === $lang ) {
+				return $field;
+			}
+			$courses = function_exists( 'esp_course_choices' ) ? esp_course_choices() : array();
+			foreach ( $field['choices'] as $value => $label ) {
+				if ( ! is_string( $label ) || '' === $label ) {
+					continue;
+				}
+				if ( isset( $courses[ $value ] ) && $courses[ $value ] === $label ) {
+					// Course: show the title of its translation in this language (the saved value stays the same).
+					$cid = get_page_by_path( (string) $value, OBJECT, 'esp_course' );
+					$tr  = $cid ? (int) pll_get_post( $cid->ID, $lang ) : 0;
+					if ( $tr ) {
+						$when                       = trim( get_post_meta( $cid->ID, 'day', true ) . ' ' . get_post_meta( $cid->ID, 'month', true ) );
+						$field['choices'][ $value ] = get_the_title( $tr ) . ( $when ? ' · ' . $when : '' );
+					}
+					continue;
+				}
+				$field['choices'][ $value ] = pll_translate_string( $label, $lang );
+			}
+			return $field;
+		}
+	);
+}
+unset( $esp_choice_type );
 
 /**
  * Use the Polylang translation of a theme string on the front end
@@ -270,4 +419,35 @@ add_action(
 		}
 	},
 	0
+);
+
+/**
+ * "+" (add translation) copies the whole page: blocks, block images, featured
+ * image, fields and categories, so only the text has to be changed. This is
+ * Polylang Pro's "content duplication" button (Languages panel), switched on by
+ * default for every translatable type. Switching it off there is respected.
+ */
+add_filter(
+	'get_user_metadata',
+	function ( $value, $user_id, $meta_key, $single ) {
+		if ( 'pll_duplicate_content' !== $meta_key || ! function_exists( 'pll_is_translated_post_type' ) ) {
+			return $value;
+		}
+		static $busy = false;
+		if ( $busy ) {
+			return $value;
+		}
+		$busy  = true;
+		$saved = get_user_meta( (int) $user_id, 'pll_duplicate_content', true );
+		$busy  = false;
+		$saved = is_array( $saved ) ? $saved : array();
+		foreach ( get_post_types( array( 'show_ui' => true ) ) as $type ) {
+			if ( ! array_key_exists( $type, $saved ) && pll_is_translated_post_type( $type ) ) {
+				$saved[ $type ] = true;
+			}
+		}
+		return array( $saved ); // get_metadata() unwraps index 0 for $single.
+	},
+	10,
+	4
 );

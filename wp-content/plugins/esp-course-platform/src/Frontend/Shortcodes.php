@@ -46,13 +46,6 @@ final class Shortcodes {
 	 */
 	public static function packages( $atts = array() ): string {
 		self::style();
-		$detail = self::requested_package();
-		if ( $detail ) {
-			// Package details on the (translated) packages page: /it/video-packages/?package=slug.
-			return '<div class="espcp-pkgpage"><p class="espcp-eyebrow"><a href="' . esc_url( remove_query_arg( 'package' ) ) . '">' . esc_html__( 'Video packages', 'esp-course-platform' ) . '</a></p>'
-				. '<h2 class="esp-h2 espcp-pkgpage__title">' . esc_html( get_the_title( $detail ) ) . '</h2>'
-				. self::package( array( 'id' => $detail ) ) . '</div>';
-		}
 		wp_enqueue_script( 'espcp-packages' );
 		$atts = shortcode_atts( array( 'per_page' => 6 ), (array) $atts );
 		$per  = max( 1, min( 48, (int) $atts['per_page'] ) );
@@ -73,7 +66,7 @@ final class Shortcodes {
 			$videos = Packages::videos( (int) $p['id'], true );
 			$terms  = array();
 			foreach ( $videos as $v ) {
-				foreach ( (array) get_the_terms( (int) $v['id'], 'cp_video_category' ) as $t ) {
+				foreach ( (array) get_the_terms( (int) ( $v['display_id'] ?? $v['id'] ), 'cp_video_category' ) as $t ) { // Category names in the visitor's language.
 					if ( $t instanceof \WP_Term ) {
 						$terms[ $t->slug ] = $t->name;
 					}
@@ -162,16 +155,6 @@ final class Shortcodes {
 		);
 	}
 
-	/** Published package named by ?package= (slug or id), else 0. */
-	public static function requested_package(): int {
-		$raw = isset( $_GET['package'] ) ? sanitize_title( wp_unslash( $_GET['package'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( '' === $raw ) {
-			return 0;
-		}
-		$post = ctype_digit( $raw ) ? get_post( (int) $raw ) : get_page_by_path( $raw, OBJECT, 'cp_package' );
-		return ( $post && 'cp_package' === $post->post_type && 'publish' === $post->post_status ) ? (int) $post->ID : 0;
-	}
-
 	/**
 	 * @param array<string,string>|string $atts Attributes.
 	 */
@@ -184,12 +167,12 @@ final class Shortcodes {
 			return '';
 		}
 		$uid     = get_current_user_id();
-		$summary = $uid ? ( Entitlements::summary( $uid )[ $id ] ?? null ) : null;
+		$summary = $uid ? ( Entitlements::summary( $uid )[ $pkg['id'] ] ?? null ) : null; // Access is held on the English package.
 		return Templates::render(
 			'package.php',
 			array(
 				'package' => $pkg,
-				'videos'  => Packages::videos( $id, true ),
+				'videos'  => Packages::videos( (int) $pkg['id'], true ),
 				'access'  => $summary,
 			)
 		);
@@ -218,6 +201,9 @@ final class Shortcodes {
 		self::style();
 		$package_id = isset( $_GET['package'] ) ? absint( $_GET['package'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$pkg        = $package_id ? Packages::get( $package_id ) : null;
+		if ( $pkg ) {
+			$package_id = (int) $pkg['id']; // A translated package is bought as its English package.
+		}
 		if ( ! $pkg || ! Packages::is_purchasable( $pkg ) ) {
 			return Templates::render( 'notice.php', array( 'title' => __( 'Choose a package', 'esp-course-platform' ), 'text' => __( 'This package is not available. Please pick one from the list.', 'esp-course-platform' ), 'link' => Pages::url( 'packages' ), 'link_label' => __( 'See packages', 'esp-course-platform' ) ) );
 		}
@@ -302,7 +288,8 @@ final class Shortcodes {
 		$continue = array();
 		foreach ( $progress as $vid => $p ) {
 			if ( ! $p['completed'] && (int) $p['position_s'] > 5 && Entitlements::for_video( $uid, (int) $vid ) && 'publish' === get_post_status( (int) $vid ) ) {
-				$continue[] = array( 'id' => (int) $vid, 'title' => get_the_title( (int) $vid ), 'thumbnail' => get_the_post_thumbnail_url( (int) $vid, 'medium_large' ) ?: '', 'position' => (int) $p['position_s'], 'duration' => (int) $p['duration_s'] );
+				$shown      = \ESP\CoursePlatform\Support\I18n::shown_post( (int) $vid, 'cp_video' );
+				$continue[] = array( 'id' => (int) $vid, 'title' => get_the_title( $shown ), 'thumbnail' => get_the_post_thumbnail_url( $shown, 'medium_large' ) ?: ( get_the_post_thumbnail_url( (int) $vid, 'medium_large' ) ?: '' ), 'position' => (int) $p['position_s'], 'duration' => (int) $p['duration_s'] );
 			}
 			if ( count( $continue ) >= 4 ) {
 				break;
@@ -331,8 +318,9 @@ final class Shortcodes {
 		if ( ! is_user_logged_in() ) {
 			return self::account( array(), Pages::watch_url( $video_id ), __( 'Log in to watch this video.', 'esp-course-platform' ) );
 		}
-		$uid   = get_current_user_id();
-		$video = $video_id ? get_post( $video_id ) : null;
+		$uid      = get_current_user_id();
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // An Italian link plays the English video's file.
+		$video    = $video_id ? get_post( $video_id ) : null;
 		if ( ! $video || 'cp_video' !== $video->post_type || ( 'publish' !== $video->post_status && ! current_user_can( 'cp_manage_courses' ) ) ) {
 			return Templates::render( 'notice.php', array( 'title' => __( 'Video not found', 'esp-course-platform' ), 'text' => '', 'link' => Pages::url( 'dashboard' ), 'link_label' => __( 'Go to my courses', 'esp-course-platform' ) ) );
 		}
@@ -374,6 +362,7 @@ final class Shortcodes {
 			'player.php',
 			array(
 				'video'    => $video,
+				'shown'    => get_post( \ESP\CoursePlatform\Support\I18n::shown_post( $video_id, 'cp_video' ) ) ?: $video,
 				'auth'     => $auth,
 				'playlist' => $playlist,
 				'progress' => Playback::progress_map( $uid ),

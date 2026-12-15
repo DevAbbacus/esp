@@ -2,13 +2,13 @@
 /**
  * Multilingual support (Polylang / Polylang Pro).
  *
- * Packages, videos and video categories stay ONE record each, so prices, the
- * video list, purchases and access are shared by every language. Each record
- * stores its text per language (title, short description, description) in
- * `_cp_i18n` meta; the default language uses the normal WordPress fields.
- * Front-end labels are registered on Languages → Translations (group
- * "ESP Course Platform"). Languages added later in Polylang appear everywhere
- * automatically. Without Polylang every method is a no-op.
+ * Packages, videos, video categories and video tags are translated the Polylang
+ * way: the + icon creates a copy per language, where only the text changes.
+ * The default-language (English) item stays the "main" one: it holds the price,
+ * the video file, the package/video list, orders, access and watch progress,
+ * so every language shares them. Front-end labels are translated on
+ * Languages > Translations (group "ESP Course Platform"). Languages added later
+ * in Polylang work the same way. Without Polylang every method is a no-op.
  *
  * @package ESP\CoursePlatform
  */
@@ -22,14 +22,11 @@ defined( 'ABSPATH' ) || exit;
  */
 final class I18n {
 
-	public const META        = '_cp_i18n';
 	public const USER_META   = 'espcp_lang';
 	public const HEADER      = 'X-ESPCP-Lang';
 	public const GROUP       = 'ESP Course Platform';
 	public const POST_TYPES  = array( 'cp_package', 'cp_video' );
 	public const TAXONOMIES  = array( 'cp_video_category', 'cp_video_tag' );
-	public const POST_FIELDS = array( 'title', 'excerpt', 'content' );
-	public const TERM_FIELDS = array( 'name', 'description' );
 
 	/** Language forced for emails/cron (null = detect). */
 	private static ?string $forced = null;
@@ -38,15 +35,10 @@ final class I18n {
 	private static ?array $langs = null;
 
 	public static function init(): void {
-		// One record per package/video/category: Polylang must not split them into copies.
-		add_filter( 'pll_get_post_types', array( self::class, 'untranslated_types' ), 20 );
-		add_filter( 'pll_get_taxonomies', array( self::class, 'untranslated_taxonomies' ), 20 );
-
-		add_filter( 'the_title', array( self::class, 'filter_title' ), 10, 2 );
-		add_filter( 'get_the_excerpt', array( self::class, 'filter_excerpt' ), 10, 2 );
-		foreach ( self::TAXONOMIES as $tax ) {
-			add_filter( 'get_' . $tax, array( self::class, 'filter_term' ) );
-		}
+		// Always translatable with Polylang's + icon (videos and video categories are not public, so Polylang would not offer them).
+		add_filter( 'pll_get_post_types', array( self::class, 'translated_types' ), 20, 2 );
+		add_filter( 'pll_get_taxonomies', array( self::class, 'translated_taxonomies' ), 20, 2 );
+		add_action( 'admin_init', array( self::class, 'assign_missing_languages' ) );
 
 		$domain = 'esp-course-platform';
 		add_filter( 'gettext_' . $domain, array( self::class, 'filter_gettext' ), 10, 2 );
@@ -205,177 +197,108 @@ final class I18n {
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Per-language text of packages, videos and categories                */
+	/* Translated packages, videos and terms                               */
 	/* ------------------------------------------------------------------ */
 
-	/** @return array<string,array<string,string>> lang => field => text */
-	public static function post_texts( int $post_id ): array {
-		$v = get_post_meta( $post_id, self::META, true );
-		return is_array( $v ) ? $v : array();
-	}
-
-	/** @return array<string,array<string,string>> */
-	public static function term_texts( int $term_id ): array {
-		$v = get_term_meta( $term_id, self::META, true );
-		return is_array( $v ) ? $v : array();
-	}
-
-	/** Translated field, or '' when not translated (callers fall back to the default). */
-	public static function post_field( int $post_id, string $field, ?string $lang = null ): string {
-		$lang = $lang ?? self::lang();
-		if ( '' === $lang || $lang === self::default_lang() ) {
-			return '';
-		}
-		return trim( (string) ( self::post_texts( $post_id )[ $lang ][ $field ] ?? '' ) );
-	}
-
-	/** Title in the current language. */
-	public static function title( int $post_id ): string {
-		$t = self::post_field( $post_id, 'title' );
-		return '' !== $t ? $t : get_post_field( 'post_title', $post_id, 'raw' );
-	}
-
-	/** Description (post content, unfiltered) in the current language. */
-	public static function content( int $post_id ): string {
-		$t = self::post_field( $post_id, 'content' );
-		return '' !== $t ? $t : (string) get_post_field( 'post_content', $post_id, 'raw' );
-	}
-
-	/** Short description in the current language ('' if none). */
-	public static function excerpt( int $post_id ): string {
-		$t = self::post_field( $post_id, 'excerpt' );
-		if ( '' !== $t ) {
-			return $t;
-		}
-		// A translated description without a translated excerpt: trim the description.
-		if ( '' !== self::post_field( $post_id, 'content' ) ) {
-			return '';
-		}
-		return (string) get_post_field( 'post_excerpt', $post_id, 'raw' );
+	/** Does Polylang translate this post type? */
+	public static function translates( string $post_type ): bool {
+		return function_exists( 'pll_is_translated_post_type' ) && function_exists( 'pll_get_post' ) && pll_is_translated_post_type( $post_type );
 	}
 
 	/**
-	 * Save per-language texts (only non-default languages).
-	 *
-	 * @param array<string,array<string,string>> $in lang => field => raw text.
+	 * The main item of a translation group: the default-language post (holds the
+	 * price, video file, access…). $id itself without Polylang or English version.
 	 */
-	public static function save_post_texts( int $post_id, array $in ): void {
-		$out = self::post_texts( $post_id );
-		foreach ( self::other_languages() as $lang => $info ) {
-			if ( ! isset( $in[ $lang ] ) || ! is_array( $in[ $lang ] ) ) {
-				continue;
-			}
-			$row = array(
-				'title'   => sanitize_text_field( (string) ( $in[ $lang ]['title'] ?? '' ) ),
-				'excerpt' => sanitize_textarea_field( (string) ( $in[ $lang ]['excerpt'] ?? '' ) ),
-				'content' => wp_kses_post( (string) ( $in[ $lang ]['content'] ?? '' ) ),
-			);
-			if ( '' === implode( '', $row ) ) {
-				unset( $out[ $lang ] );
-			} else {
-				$out[ $lang ] = $row;
+	public static function main_post( int $id, string $post_type ): int {
+		if ( $id && self::translates( $post_type ) ) {
+			$d = (int) pll_get_post( $id, self::default_lang() );
+			if ( $d && get_post_type( $d ) === $post_type ) {
+				return $d;
 			}
 		}
-		if ( $out ) {
-			update_post_meta( $post_id, self::META, $out );
-		} else {
-			delete_post_meta( $post_id, self::META );
-		}
+		return $id;
 	}
 
-	/** @param array<string,array<string,string>> $in */
-	public static function save_term_texts( int $term_id, array $in ): void {
-		$out = self::term_texts( $term_id );
-		foreach ( self::other_languages() as $lang => $info ) {
-			if ( ! isset( $in[ $lang ] ) || ! is_array( $in[ $lang ] ) ) {
-				continue;
-			}
-			$row = array(
-				'name'        => sanitize_text_field( (string) ( $in[ $lang ]['name'] ?? '' ) ),
-				'description' => sanitize_textarea_field( (string) ( $in[ $lang ]['description'] ?? '' ) ),
-			);
-			if ( '' === implode( '', $row ) ) {
-				unset( $out[ $lang ] );
-			} else {
-				$out[ $lang ] = $row;
+	/** The translation to show in the current language (published), else $id. */
+	public static function shown_post( int $id, string $post_type ): int {
+		if ( $id && self::translates( $post_type ) ) {
+			$lang = self::lang();
+			$t    = $lang ? (int) pll_get_post( $id, $lang ) : 0;
+			if ( $t && 'publish' === get_post_status( $t ) ) {
+				return $t;
 			}
 		}
-		if ( $out ) {
-			update_term_meta( $term_id, self::META, $out );
-		} else {
-			delete_term_meta( $term_id, self::META );
-		}
+		return $id;
 	}
-
-	/** Languages that have a translated title. @return string[] */
-	public static function translated_langs( int $post_id ): array {
-		return array_keys( array_filter( self::post_texts( $post_id ), static fn( $r ) => '' !== trim( (string) ( $r['title'] ?? '' ) ) ) );
-	}
-
-	/* ------------------------------------------------------------------ */
-	/* Filters                                                             */
-	/* ------------------------------------------------------------------ */
 
 	/**
+	 * Items made before Polylang translated them have no language, so Polylang hides
+	 * them (pages 404, terms vanish) and cannot link translations. Give them the
+	 * default language, like Polylang's own "content without language" tool.
+	 */
+	public static function assign_missing_languages(): void {
+		if ( ! self::active() || ! function_exists( 'pll_set_post_language' ) || ! current_user_can( 'cp_manage_courses' ) ) {
+			return;
+		}
+		$default = self::default_lang();
+		foreach ( self::POST_TYPES as $type ) {
+			if ( ! self::translates( $type ) ) {
+				continue;
+			}
+			$ids = get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'lang' => '', 'suppress_filters' => false ) );
+			foreach ( $ids as $id ) {
+				if ( ! pll_get_post_language( (int) $id ) ) {
+					pll_set_post_language( (int) $id, $default );
+				}
+			}
+		}
+		foreach ( self::TAXONOMIES as $tax ) {
+			if ( ! function_exists( 'pll_is_translated_taxonomy' ) || ! pll_is_translated_taxonomy( $tax ) ) {
+				continue;
+			}
+			$terms = get_terms( array( 'taxonomy' => $tax, 'hide_empty' => false, 'fields' => 'ids', 'lang' => '' ) );
+			foreach ( is_array( $terms ) ? $terms : array() as $tid ) {
+				if ( ! pll_get_term_language( (int) $tid ) ) {
+					pll_set_term_language( (int) $tid, $default );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Packages and videos are always translatable (no checkbox in Languages > Settings).
+	 *
 	 * @param array<string,string> $types
+	 * @param bool                 $is_settings
 	 * @return array<string,string>
 	 */
-	public static function untranslated_types( $types ) {
+	public static function translated_types( $types, $is_settings = false ) {
 		foreach ( self::POST_TYPES as $t ) {
-			unset( $types[ $t ] );
+			if ( $is_settings ) {
+				unset( $types[ $t ] );
+			} else {
+				$types[ $t ] = $t;
+			}
 		}
 		return $types;
 	}
 
 	/**
+	 * Video categories and tags are always translatable.
+	 *
 	 * @param array<string,string> $tax
+	 * @param bool                 $is_settings
 	 * @return array<string,string>
 	 */
-	public static function untranslated_taxonomies( $tax ) {
+	public static function translated_taxonomies( $tax, $is_settings = false ) {
 		foreach ( self::TAXONOMIES as $t ) {
-			unset( $tax[ $t ] );
+			if ( $is_settings ) {
+				unset( $tax[ $t ] );
+			} else {
+				$tax[ $t ] = $t;
+			}
 		}
 		return $tax;
-	}
-
-	/** @param string $title @param int|\WP_Post $id */
-	public static function filter_title( $title, $id = 0 ) {
-		if ( ! $id || ! self::front() || ! self::translating() ) {
-			return $title;
-		}
-		$id = is_object( $id ) ? (int) $id->ID : (int) $id;
-		if ( ! in_array( get_post_type( $id ), self::POST_TYPES, true ) ) {
-			return $title;
-		}
-		$t = self::post_field( $id, 'title' );
-		return '' !== $t ? $t : $title; // Saved with sanitize_text_field (no tags).
-	}
-
-	/** @param string $excerpt @param \WP_Post|null $post */
-	public static function filter_excerpt( $excerpt, $post = null ) {
-		if ( ! $post || ! self::front() || ! self::translating() || ! in_array( $post->post_type, self::POST_TYPES, true ) ) {
-			return $excerpt;
-		}
-		$t = self::excerpt( (int) $post->ID );
-		if ( '' === $t && '' !== self::post_field( (int) $post->ID, 'content' ) ) {
-			$t = wp_trim_words( wp_strip_all_tags( self::content( (int) $post->ID ) ), 30 );
-		}
-		return '' !== $t ? $t : $excerpt;
-	}
-
-	/** @param \WP_Term $term */
-	public static function filter_term( $term ) {
-		if ( ! ( $term instanceof \WP_Term ) || ! self::front() || ! self::translating() ) {
-			return $term;
-		}
-		$row = self::term_texts( (int) $term->term_id )[ self::lang() ] ?? array();
-		if ( ! empty( $row['name'] ) ) {
-			$term->name = (string) $row['name'];
-		}
-		if ( ! empty( $row['description'] ) ) {
-			$term->description = (string) $row['description'];
-		}
-		return $term;
 	}
 
 	/** Translate a plugin label with Polylang's string translations. */

@@ -1,7 +1,7 @@
 === ESP Course Platform ===
 Requires at least: 6.4
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 
 Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices and protected HLS streaming.
@@ -9,6 +9,12 @@ Video packages with PayPal checkout, time-limited access, tax-aware PDF invoices
 See docs/SETUP.md before activating on a production server. Production requires NGINX (auth_request), FFmpeg and a CLI worker.
 
 == Changelog ==
+
+= 1.3.1 =
+* Packages, videos, video categories and video tags are translated the Polylang way (+ icon). Translations only change the text; the video file, price, access period, video list, orders, access and watch progress stay on the English item and are shared by all languages.
+* The "Translations" boxes from 1.3.0 are removed.
+* Items without a language get the default language automatically (otherwise Polylang hides them).
+* The language switcher keeps the video, package, order and list filters on plugin pages (e.g. /watch/?video=760 → /it/watch/?video=<Italian video>).
 
 = 1.3.0 =
 * Multilingual with Polylang / Polylang Pro: a Translations box on packages and videos (title, short description, description per language), per-language names on video categories and tags, and a Languages column.

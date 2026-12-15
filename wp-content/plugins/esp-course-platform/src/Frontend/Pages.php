@@ -38,23 +38,7 @@ final class Pages {
 		add_filter( 'wp_nav_menu_items', array( self::class, 'account_menu_item' ), 20, 2 );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'header_style' ), 20 );
 		add_action( 'admin_init', array( self::class, 'ensure_translations' ) );
-		add_filter( 'document_title_parts', array( self::class, 'package_document_title' ) );
-	}
-
-	/**
-	 * Browser title of a package shown on the packages page (?package=slug).
-	 *
-	 * @param array<string,string> $parts Title parts.
-	 * @return array<string,string>
-	 */
-	public static function package_document_title( $parts ) {
-		if ( is_page() && in_array( get_queried_object_id(), self::all_ids( 'packages' ), true ) ) {
-			$id = Shortcodes::requested_package();
-			if ( $id ) {
-				$parts['title'] = wp_strip_all_tags( get_the_title( $id ) );
-			}
-		}
-		return $parts;
+		add_filter( 'pll_translation_url', array( self::class, 'keep_args_on_language_switch' ), 10, 2 );
 	}
 
 	/**
@@ -220,6 +204,49 @@ final class Pages {
 		update_option( 'espcp_pages_i18n', $sig, false );
 	}
 
+	/**
+	 * Language switcher on our pages: Polylang links to the translated page but
+	 * drops the query string. Keep it, so switching on /watch/?video=760 opens the
+	 * same video on /it/watch/ (the Italian translation when it exists).
+	 *
+	 * @param string|null $url  Translation URL from Polylang.
+	 * @param string      $lang Target language.
+	 * @return string|null
+	 */
+	public static function keep_args_on_language_switch( $url, $lang ) {
+		if ( ! $url || ! is_page() ) {
+			return $url;
+		}
+		$id   = get_queried_object_id();
+		$keep = array(
+			'watch'    => array( 'video' => 'cp_video' ),
+			'checkout' => array( 'package' => 'cp_package' ),
+			'result'   => array( 'order' => '' ),
+			'packages' => array( 'cp_q' => '', 'cp_length' => '', 'cp_sort' => '', 'cp_page' => '' ),
+		);
+		foreach ( $keep as $key => $args ) {
+			if ( ! in_array( $id, self::all_ids( $key ), true ) ) {
+				continue;
+			}
+			foreach ( $args as $arg => $type ) {
+				if ( ! isset( $_GET[ $arg ] ) || '' === $_GET[ $arg ] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					continue;
+				}
+				if ( $type ) {
+					// Point to the item in the target language (same video file/price either way).
+					$main = I18n::main_post( absint( $_GET[ $arg ] ), $type ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					$tr   = function_exists( 'pll_get_post' ) ? (int) pll_get_post( $main, (string) $lang ) : 0;
+					$val  = ( $tr && 'publish' === get_post_status( $tr ) ) ? $tr : $main;
+				} else {
+					$val = sanitize_text_field( wp_unslash( $_GET[ $arg ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				}
+				$url = add_query_arg( $arg, rawurlencode( (string) $val ), $url );
+			}
+			break;
+		}
+		return $url;
+	}
+
 	/** Every page id (all languages) for a key. @return int[] */
 	public static function all_ids( string $key ): array {
 		$base = self::base_id( $key );
@@ -233,18 +260,6 @@ final class Pages {
 	public static function url( string $key ): string {
 		$id = self::id( $key );
 		return $id ? (string) get_permalink( $id ) : home_url( '/' );
-	}
-
-	/**
-	 * Package detail link. Other languages open the details on the translated
-	 * "Video packages" page (/it/video-packages/?package=slug) so the page,
-	 * menu and labels stay in that language.
-	 */
-	public static function package_url( \WP_Post $p ): string {
-		if ( I18n::translating() && self::base_id( 'packages' ) ) {
-			return add_query_arg( 'package', $p->post_name, self::url( 'packages' ) );
-		}
-		return (string) get_permalink( $p );
 	}
 
 	public static function watch_url( int $video_id ): string {

@@ -31,6 +31,7 @@ final class Entitlements {
 	 */
 	public static function current_expiry( int $user_id, int $package_id ): ?string {
 		global $wpdb;
+		$package_id = Packages::canonical( $package_id ); // A Polylang translation shares the English package's access.
 		$t = Schema::table( 'entitlements' );
 		$v = $wpdb->get_var( $wpdb->prepare( "SELECT MAX(expires_at) FROM {$t} WHERE user_id = %d AND package_id = %d AND status = 'active' AND expires_at > %s", $user_id, $package_id, Db::now() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $v ?: null;
@@ -84,6 +85,7 @@ final class Entitlements {
 	 * Complimentary access (no order, no payment record).
 	 */
 	public static function grant_complimentary( int $user_id, int $package_id, int $value, string $unit, string $reason, int $actor ): int {
+		$package_id = Packages::canonical( $package_id );
 		return Lock::with(
 			self::lock_name( $user_id, $package_id ),
 			static function () use ( $user_id, $package_id, $value, $unit, $reason, $actor ) {
@@ -168,6 +170,7 @@ final class Entitlements {
 	 * @return array<string,mixed>|null
 	 */
 	public static function for_video( int $user_id, int $video_id ): ?array {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' );
 		if ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
 			return array(
 				'id'         => 0,
@@ -200,6 +203,7 @@ final class Entitlements {
 	 * Latest time this user can watch this video given all stacked active rows.
 	 */
 	public static function access_until( int $user_id, int $video_id ): ?string {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' );
 		if ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
 			return '2099-12-31 23:59:59';
 		}
@@ -241,14 +245,7 @@ final class Entitlements {
 			}
 		}
 		if ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
-			$pkg_ids = get_posts(
-				array(
-					'post_type'      => 'cp_package',
-					'post_status'    => 'publish',
-					'posts_per_page' => -1,
-					'fields'         => 'ids',
-				)
-			);
+			$pkg_ids = Packages::ids( 'publish' );
 			foreach ( $pkg_ids as $pid ) {
 				$pid = (int) $pid;
 				if ( ! isset( $out[ $pid ] ) ) {
@@ -264,6 +261,7 @@ final class Entitlements {
 
 	public static function active_count_for_package( int $package_id ): int {
 		global $wpdb;
+		$package_id = Packages::canonical( $package_id );
 		$t = Schema::table( 'entitlements' );
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT user_id) FROM {$t} WHERE package_id = %d AND status = 'active' AND expires_at > %s", $package_id, Db::now() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}

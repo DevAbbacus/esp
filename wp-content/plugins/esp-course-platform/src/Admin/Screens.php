@@ -185,8 +185,8 @@ final class Screens {
 				);
 			case 'espcp-access':
 				$pkgs = array();
-				foreach ( get_posts( array( 'post_type' => 'cp_package', 'post_status' => 'any', 'numberposts' => 200 ) ) as $p ) {
-					$pkgs[ (string) $p->ID ] = $p->post_title;
+				foreach ( \ESP\CoursePlatform\Access\Packages::ids( 'any' ) as $pid ) {
+					$pkgs[ (string) $pid ] = get_the_title( $pid );
 				}
 				return array(
 					'table'    => 'entitlements',
@@ -295,7 +295,7 @@ final class Screens {
 			__( 'Active customers', 'esp-course-platform' )   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT user_id) FROM {$e} WHERE status = 'active' AND starts_at <= %s AND expires_at > %s", $now, $now ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			__( 'Paid orders (30 days)', 'esp-course-platform' ) => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$o} WHERE paid_at >= %s", $m30 ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			__( 'Videos', 'esp-course-platform' )             => (int) wp_count_posts( 'cp_video' )->publish,
-			__( 'Packages', 'esp-course-platform' )           => (int) wp_count_posts( 'cp_package' )->publish,
+			__( 'Packages', 'esp-course-platform' )           => count( \ESP\CoursePlatform\Access\Packages::ids( 'publish' ) ),
 			__( 'Payments needing attention', 'esp-course-platform' ) => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$o} WHERE status IN ('payment_pending','capture_uncertain') OR flags <> ''" ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
 		$revenue = $wpdb->get_results( $wpdb->prepare( "SELECT currency, SUM(total_minor - refunded_minor) AS net FROM {$o} WHERE paid_at >= %s GROUP BY currency", $m30 ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

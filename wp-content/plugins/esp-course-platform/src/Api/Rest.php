@@ -408,7 +408,7 @@ final class Rest {
 				's'              => sanitize_text_field( (string) $r->get_param( 'q' ) ),
 				'posts_per_page' => 20,
 				'fields'         => 'ids',
-			)
+			) + ( \ESP\CoursePlatform\Support\I18n::translates( 'cp_video' ) ? array( 'lang' => \ESP\CoursePlatform\Support\I18n::default_lang() ) : array() ) // Packages list the main (English) videos.
 		);
 		$out = array();
 		foreach ( $q->posts as $id ) {

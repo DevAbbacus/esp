@@ -26,12 +26,27 @@ final class VideoEditor {
 		add_filter( 'post_row_actions', array( self::class, 'row_actions' ), 10, 2 );
 	}
 
-	public static function boxes(): void {
+	public static function boxes( \WP_Post $post ): void {
+		$main = \ESP\CoursePlatform\Support\I18n::main_post( $post->ID, 'cp_video' );
+		if ( $main !== $post->ID ) {
+			// Polylang translation: only the text is edited here; the file, thumbnails, captions and packages are the English video's.
+			add_meta_box( 'espcp-video-shared', __( 'Video file', 'esp-course-platform' ), array( self::class, 'shared_box' ), 'cp_video', 'side', 'high' );
+			add_meta_box( 'espcp-video-details', __( 'Details', 'esp-course-platform' ), array( self::class, 'details_box' ), 'cp_video', 'side', 'default' );
+			return;
+		}
 		add_meta_box( 'espcp-video-media', __( 'Video file and processing', 'esp-course-platform' ), array( self::class, 'media_box' ), 'cp_video', 'normal', 'high' );
 		add_meta_box( 'espcp-video-thumbs', __( 'Thumbnail', 'esp-course-platform' ), array( self::class, 'thumbs_box' ), 'cp_video', 'normal', 'default' );
 		add_meta_box( 'espcp-video-captions', __( 'Captions (WebVTT)', 'esp-course-platform' ), array( self::class, 'captions_box' ), 'cp_video', 'normal', 'default' );
 		add_meta_box( 'espcp-video-details', __( 'Details', 'esp-course-platform' ), array( self::class, 'details_box' ), 'cp_video', 'side', 'default' );
 		add_meta_box( 'espcp-video-packages', __( 'In packages', 'esp-course-platform' ), array( self::class, 'packages_box' ), 'cp_video', 'side', 'default' );
+	}
+
+	public static function shared_box( \WP_Post $post ): void {
+		$main  = \ESP\CoursePlatform\Support\I18n::main_post( $post->ID, 'cp_video' );
+		$asset = Assets::current( $main );
+		echo '<p>' . esc_html__( 'This is a translation: it plays the same video file as the main video. Only the title, text and image change here.', 'esp-course-platform' ) . '</p>';
+		echo '<p>' . Menu::pill( $asset ? 'ready' : ( Assets::latest( $main )['status'] ?? 'none' ) ) . ( Assets::duration( $main ) ? ' ' . esc_html( Shortcodes::duration( Assets::duration( $main ) ) ) : '' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<p><a class="button" href="' . esc_url( (string) get_edit_post_link( $main ) ) . '">' . esc_html__( 'Edit the video file on the main video', 'esp-course-platform' ) . '</a></p>';
 	}
 
 	public static function media_box( \WP_Post $post ): void {

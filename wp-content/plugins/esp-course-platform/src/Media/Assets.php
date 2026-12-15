@@ -49,6 +49,7 @@ final class Assets {
 	}
 
 	public static function current( int $video_id ): ?array {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Translations share the English video's file.
 		global $wpdb;
 		$t = Schema::table( 'video_assets' );
 		$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE video_id = %d AND is_current = 1 AND status = 'ready' ORDER BY id DESC LIMIT 1", $video_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -61,6 +62,7 @@ final class Assets {
 	 * @return array<string,mixed>|null
 	 */
 	public static function latest( int $video_id ): ?array {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Translations share the English video's file.
 		global $wpdb;
 		$t = Schema::table( 'video_assets' );
 		$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE video_id = %d AND status <> 'deleted' ORDER BY id DESC LIMIT 1", $video_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -216,6 +218,7 @@ final class Assets {
 	 * @return int[]
 	 */
 	public static function package_ids( int $video_id ): array {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Translations share the English video's file.
 		global $wpdb;
 		$t = Schema::table( 'package_videos' );
 		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT package_id FROM {$t} WHERE video_id = %d", $video_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -223,6 +226,7 @@ final class Assets {
 
 	/** Duration in seconds stored on the video. */
 	public static function duration( int $video_id ): int {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Translations share the English video's file.
 		return (int) get_post_meta( $video_id, '_cp_duration_s', true );
 	}
 
@@ -232,6 +236,7 @@ final class Assets {
 	 * @return array<int,array{lang:string,label:string}>
 	 */
 	public static function captions( int $video_id ): array {
+		$video_id = \ESP\CoursePlatform\Support\I18n::main_post( $video_id, 'cp_video' ); // Translations share the English video's file.
 		$c = get_post_meta( $video_id, '_cp_captions', true );
 		return is_array( $c ) ? array_values( $c ) : array();
 	}

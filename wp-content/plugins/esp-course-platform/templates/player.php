@@ -13,7 +13,8 @@ use ESP\CoursePlatform\Support\Money;
 
 defined( 'ABSPATH' ) || exit;
 
-$v    = $vars['video'];
+$v    = $vars['video']; // English video: file, access, playlist position.
+$show = $vars['shown'] ?? $v; // Same video in the visitor's language: title and text.
 $auth = $vars['auth'];
 $ok   = 'ok' === $auth['code'];
 $list = $vars['playlist'];
@@ -37,7 +38,7 @@ $chev       = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 			<a href="<?php echo esc_url( $vars['package']['url'] ); ?>"><?php echo esc_html( $vars['package']['title'] ); ?></a>
 		<?php endif; ?>
 		<span aria-hidden="true">/</span>
-		<span aria-current="page"><?php echo esc_html( get_the_title( $v ) ); ?></span>
+		<span aria-current="page"><?php echo esc_html( get_the_title( $show ) ); ?></span>
 	</nav>
 
 	<div class="espcp-watch">
@@ -46,7 +47,7 @@ $chev       = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 				<div class="espcp-player" id="espcp-player" data-state="idle">
 					<video id="espcp-video" playsinline preload="none" controls controlslist="nodownload noremoteplayback" disablepictureinpicture
 						<?php if ( has_post_thumbnail( $v ) ) : ?>poster="<?php echo esc_url( get_the_post_thumbnail_url( $v, 'large' ) ); ?>"<?php endif; ?>
-						aria-label="<?php echo esc_attr( get_the_title( $v ) ); ?>"></video>
+						aria-label="<?php echo esc_attr( get_the_title( $show ) ); ?>"></video>
 					<div class="espcp-player__wm" aria-hidden="true"></div>
 					<button type="button" class="espcp-player__start" id="espcp-start">
 						<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
@@ -113,7 +114,7 @@ $chev       = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 						?>
 					</p>
 				<?php endif; ?>
-				<h1 class="espcp-watch__title"><?php echo esc_html( get_the_title( $v ) ); ?></h1>
+				<h1 class="espcp-watch__title"><?php echo esc_html( get_the_title( $show ) ); ?></h1>
 				<ul class="espcp-lesson__facts" role="list">
 					<?php if ( $instructor ) : ?>
 						<li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><?php echo esc_html( $instructor ); ?></li>
@@ -131,7 +132,7 @@ $chev       = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 						</li>
 					<?php endif; ?>
 				</ul>
-				<?php $espcp_body = \ESP\CoursePlatform\Support\I18n::content( (int) $v->ID ); $espcp_ex = \ESP\CoursePlatform\Support\I18n::excerpt( (int) $v->ID ); ?>
+				<?php $espcp_body = (string) $show->post_content; $espcp_ex = has_excerpt( $show ) ? get_the_excerpt( $show ) : ''; ?>
 				<?php if ( trim( $espcp_body ) ) : ?>
 					<div class="espcp-lesson__body espcp-prose"><?php echo wp_kses_post( wpautop( $espcp_body ) ); ?></div>
 				<?php elseif ( trim( $espcp_ex ) ) : ?>

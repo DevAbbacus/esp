@@ -285,16 +285,15 @@ Give staff only what they need, using a role editor plugin.
 
 ## 16. Languages (Polylang)
 
-With Polylang or Polylang Pro and two or more languages, every part of the course platform can be managed per language. A language added later in **Languages** shows up everywhere below without any code change.
+With Polylang or Polylang Pro, **Packages, Videos, Video categories and Video tags** are translated the normal Polylang way: click the **+** in a language column. Languages added later in **Languages** work the same way. No setting is needed: the plugin always makes these four translatable.
 
-**Packages and videos.** Each package and video stays **one** item. The price, the video list, purchases and access are shared by every language. The normal title and text fields are the default language (English). Below them, a **Translations** box has a section for each other language with *Title*, *Short description* and *Description*. Anything left empty shows the default language. The list screens show a **Languages** column (for example `EN · IT ✓`).
-> The plugin removes *Packages* and *Videos* from Polylang's translatable types on purpose. Polylang copies would split prices, video lists and customer access.
+- **Video translation:** write only the title, text and (optionally) image. It plays the **same video file** as the English video, so you never upload a video twice. Its edit screen shows a *Video file* box with a link to the English video; uploads, thumbnails, captions and packages are managed there. Watch progress and access are shared.
+- **Package translation:** write the title, text and image. **Price, access period, visibility and the video list** stay on the English package (a box links to it), so customers get the same access in every language. Each language has its own page (`/it/package/…`).
+- **Categories and tags:** translate them with + on their screens and assign the Italian ones to the Italian videos. The packages list shows topic names in the visitor's language.
+- **Videos, packages and categories created before Polylang** get the default language automatically the first time an admin opens WordPress. Otherwise Polylang would hide them.
 
-**Video categories and tags.** Edit a category: there is a *Name* and *Description* field for each language.
+**Pages.** The plugin creates a copy of *Video Packages, Checkout, Payment, My Courses* and *Watch* in each language, with the same shortcode, linked as translations. Translate their titles in **Pages**, and add them to each language's menu.
 
-**Pages.** The plugin creates a copy of *Video Packages, Checkout, Payment, My Courses* and *Watch* in each language, with the same shortcode, linked as translations. This happens when an admin opens the dashboard and again when a language is added. Rename or translate the titles in **Pages**, and add the Italian pages to the Italian menu. Links inside the plugin always stay in the visitor's language. In other languages, a package opens on that language's packages page (`/it/video-packages/?package=slug`).
+**Labels** (login, register, plans, checkout, dashboard, player, emails, invoice PDF): go to **Languages → Translations** and filter the group **ESP Course Platform**. The invoice *Footer* and *Terms* settings are listed there too.
 
-**Labels** (login, register, plans, checkout, dashboard, player, emails, invoice PDF): go to **Languages → Translations** and filter the group **ESP Course Platform**. The invoice *Footer* and *Terms* settings are listed there too, in the group "ESP Course Platform – settings".
-
-**Emails and invoices** use the language the customer last used on the site (saved when they register, check out or visit while logged in).
-
+**Emails and invoices** use the language the customer last used on the site.

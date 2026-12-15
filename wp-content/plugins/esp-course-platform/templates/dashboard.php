@@ -136,7 +136,7 @@ $opened   = false; // First active package starts expanded.
 			<article class="espcp-mypkg <?php echo $s['active'] ? 'is-active' : 'is-expired'; ?>">
 				<div class="espcp-mypkg__head">
 					<a class="espcp-mypkg__cover" href="<?php echo esc_url( $p['url'] ); ?>" tabindex="-1" aria-hidden="true">
-						<?php if ( has_post_thumbnail( $p['id'] ) ) : ?><?php echo get_the_post_thumbnail( $p['id'], 'medium', array( 'alt' => '' ) ); ?><?php else : ?><span class="espcp-card__placeholder"></span><?php endif; ?>
+						<?php if ( has_post_thumbnail( $p['display_id'] ?? $p['id'] ) ) : ?><?php echo get_the_post_thumbnail( $p['display_id'] ?? $p['id'], 'medium', array( 'alt' => '' ) ); ?><?php else : ?><span class="espcp-card__placeholder"></span><?php endif; ?>
 					</a>
 					<div class="espcp-mypkg__info">
 						<p class="espcp-mypkg__status">

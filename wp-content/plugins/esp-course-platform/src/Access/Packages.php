@@ -28,18 +28,21 @@ final class Packages {
 	 * @return array<string,mixed>|null
 	 */
 	public static function get( int $id ): ?array {
-		$p = get_post( $id );
+		$id = self::canonical( $id );
+		$p  = get_post( $id );
 		if ( ! $p || 'cp_package' !== $p->post_type ) {
 			return null;
 		}
+		$show     = get_post( self::display_id( $id ) ) ?: $p; // Text, link and image in the visitor's language.
 		$currency = (string) ( get_post_meta( $id, '_cp_currency', true ) ?: Settings::get( 'general.currency' ) );
 		$price    = (int) get_post_meta( $id, '_cp_price_minor', true );
 		$sale     = get_post_meta( $id, '_cp_sale_price_minor', true );
 		$sale     = '' === $sale ? null : (int) $sale;
 		return array(
-			'id'             => $id,
-			'title'          => get_the_title( $p ),
-			'slug'           => $p->post_name,
+			'id'             => $id, // English (default-language) package: price, videos, orders and access.
+			'display_id'     => (int) $show->ID,
+			'title'          => get_the_title( $show ),
+			'slug'           => $show->post_name,
 			'status'         => $p->post_status,
 			'visibility'     => (string) ( get_post_meta( $id, '_cp_visibility', true ) ?: 'public' ),
 			'price_minor'    => $price,
@@ -50,15 +53,60 @@ final class Packages {
 			'duration_value' => max( 1, (int) ( get_post_meta( $id, '_cp_duration_value', true ) ?: 6 ) ),
 			'duration_unit'  => in_array( get_post_meta( $id, '_cp_duration_unit', true ), Dates::UNITS, true ) ? (string) get_post_meta( $id, '_cp_duration_unit', true ) : 'months',
 			'order'          => (int) $p->menu_order,
-			'url'            => \ESP\CoursePlatform\Frontend\Pages::package_url( $p ),
-			'excerpt'        => self::excerpt( $p ),
+			'url'            => (string) get_permalink( $show ),
+			'excerpt'        => has_excerpt( $show ) ? get_the_excerpt( $show ) : wp_trim_words( wp_strip_all_tags( $show->post_content ), 30 ),
 		);
 	}
 
-	/** Short description in the current language (falls back to the trimmed description). */
-	public static function excerpt( \WP_Post $p ): string {
-		$ex = I18n::excerpt( $p->ID );
-		return '' !== trim( $ex ) ? $ex : wp_trim_words( wp_strip_all_tags( I18n::content( $p->ID ) ), 30 );
+	/** Does Polylang translate packages (each language its own package, made with the + icon)? */
+	public static function translated(): bool {
+		return I18n::translates( 'cp_package' );
+	}
+
+	/**
+	 * The package that holds price, videos, orders and access: the default-language
+	 * translation. Without Polylang (or for a package with no English version) it is $id itself.
+	 */
+	public static function canonical( int $id ): int {
+		return I18n::main_post( $id, 'cp_package' );
+	}
+
+	/** Translation shown in the current language (published), else $id. */
+	public static function display_id( int $id ): int {
+		return I18n::shown_post( $id, 'cp_package' );
+	}
+
+	/** Is this the package that holds the price and videos (not a translation)? */
+	public static function is_canonical( int $id ): bool {
+		return self::canonical( $id ) === $id;
+	}
+
+	/**
+	 * Package ids, one per package (translations folded into the English package).
+	 *
+	 * @param string|string[] $status Post status.
+	 * @return int[]
+	 */
+	public static function ids( $status = 'publish' ): array {
+		$args = array(
+			'post_type'        => 'cp_package',
+			'post_status'      => $status,
+			'posts_per_page'   => -1,
+			'fields'           => 'ids',
+			'orderby'          => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
+			'suppress_filters' => false,
+		);
+		if ( self::translated() ) {
+			$args['lang'] = ''; // Every language; folded below.
+		}
+		$out = array();
+		foreach ( get_posts( $args ) as $pid ) {
+			$c = self::canonical( (int) $pid );
+			if ( ! in_array( $c, $out, true ) && ( 'any' === $status || in_array( get_post_status( $c ), (array) $status, true ) ) ) {
+				$out[] = $c;
+			}
+		}
+		return $out;
 	}
 
 	/** Purchasable = published, public or hidden-but-linked, price > 0 and valid currency. */
@@ -72,21 +120,15 @@ final class Packages {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function listed(): array {
-		$ids = get_posts(
-			array(
-				'post_type'      => 'cp_package',
-				'post_status'    => 'publish',
-				'posts_per_page' => 200,
-				'orderby'        => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
-				'fields'         => 'ids',
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					'relation' => 'OR',
-					array( 'key' => '_cp_visibility', 'compare' => 'NOT EXISTS' ),
-					array( 'key' => '_cp_visibility', 'value' => array( 'hidden', 'closed' ), 'compare' => 'NOT IN' ),
-				),
-			)
-		);
-		return array_values( array_filter( array_map( array( self::class, 'get' ), $ids ) ) );
+		$out = array();
+		foreach ( self::ids( 'publish' ) as $id ) {
+			$p = self::get( $id );
+			if ( $p && ! in_array( $p['visibility'], array( 'hidden', 'closed' ), true ) ) {
+				$out[] = $p;
+			}
+		}
+		usort( $out, static fn( $a, $b ) => ( $a['order'] <=> $b['order'] ) ?: strcasecmp( $a['title'], $b['title'] ) );
+		return $out;
 	}
 
 	/**
@@ -96,6 +138,7 @@ final class Packages {
 	 */
 	public static function videos( int $package_id, bool $only_published = false ): array {
 		global $wpdb;
+		$package_id = self::canonical( $package_id );
 		$t    = Schema::table( 'package_videos' );
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT video_id, position FROM {$t} WHERE package_id = %d ORDER BY position ASC, id ASC", $package_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$out  = array();
@@ -104,12 +147,14 @@ final class Packages {
 			if ( ! $v || ( $only_published && 'publish' !== $v->post_status ) ) {
 				continue;
 			}
+			$show  = get_post( I18n::shown_post( (int) $v->ID, 'cp_video' ) ) ?: $v; // Title/image in the visitor's language.
 			$out[] = array(
-				'id'        => (int) $v->ID,
-				'title'     => get_the_title( $v ),
-				'status'    => $v->post_status,
-				'duration'  => Assets::duration( (int) $v->ID ),
-				'thumbnail' => get_the_post_thumbnail_url( $v, 'medium_large' ) ?: '',
+				'id'         => (int) $v->ID, // English video: file, access and progress.
+				'display_id' => (int) $show->ID,
+				'title'      => get_the_title( $show ),
+				'status'     => $v->post_status,
+				'duration'   => Assets::duration( (int) $v->ID ),
+				'thumbnail'  => get_the_post_thumbnail_url( $show, 'medium_large' ) ?: ( get_the_post_thumbnail_url( $v, 'medium_large' ) ?: '' ),
 				'ready'     => null !== Assets::current( (int) $v->ID ),
 				'position'  => (int) $r['position'],
 			);
@@ -124,8 +169,9 @@ final class Packages {
 	 */
 	public static function set_videos( int $package_id, array $video_ids ): void {
 		global $wpdb;
+		$package_id = self::canonical( $package_id );
 		$t         = Schema::table( 'package_videos' );
-		$video_ids = array_values( array_unique( array_filter( array_map( 'intval', $video_ids ), static fn( $id ) => 'cp_video' === get_post_type( $id ) ) ) );
+		$video_ids = array_values( array_unique( array_filter( array_map( static fn( $id ) => I18n::main_post( (int) $id, 'cp_video' ), $video_ids ), static fn( $id ) => 'cp_video' === get_post_type( $id ) ) ) );
 		$before    = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT video_id FROM {$t} WHERE package_id = %d", $package_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		Db::transaction(
 			static function () use ( $wpdb, $t, $package_id, $video_ids, $before ) {

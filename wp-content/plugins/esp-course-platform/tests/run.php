@@ -494,25 +494,29 @@ try {
 
 	/* ============================================================== Private storage inside uploads */
 	ESPCP_T::group( 'Private storage inside uploads' );
-	$ps_old = Settings::get( 'storage.private_dir' );
-	$ps_up  = wp_get_upload_dir();
-	$ps_dir = $ps_up['basedir'] . '/espcp-test-private-' . wp_generate_password( 6, false );
-	Settings::update( array( 'storage.private_dir' => $ps_dir ) );
-	Settings::flush();
-	ESPCP_T::ok( \ESP\CoursePlatform\Support\Storage::ensure(), 'folder created inside uploads' );
-	ESPCP_T::ok( ! \ESP\CoursePlatform\Support\Storage::is_outside_webroot(), 'recognised as inside the website' );
-	ESPCP_T::eq( \ESP\CoursePlatform\Support\Storage::public_url(), rtrim( $ps_up['baseurl'], '/' ) . '/' . basename( $ps_dir ), 'browser URL worked out for the live check' );
-	ESPCP_T::eq( (string) file_get_contents( $ps_dir . '/.htaccess' ), \ESP\CoursePlatform\Support\Storage::HTACCESS, 'deny-all .htaccess written' );
-	file_put_contents( $ps_dir . '/.htaccess', "Require all denied\nDeny from all\n" );
-	\ESP\CoursePlatform\Support\Storage::ensure();
-	ESPCP_T::eq( (string) file_get_contents( $ps_dir . '/.htaccess' ), \ESP\CoursePlatform\Support\Storage::HTACCESS, 'old .htaccess upgraded' );
-	ESPCP_T::ok( is_dir( $ps_dir . '/keys' ) && is_dir( $ps_dir . '/hls' ), 'sub-folders created' );
-	Settings::update( array( 'storage.private_dir' => $ps_old ) );
-	Settings::flush();
-	foreach ( new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $ps_dir, \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::CHILD_FIRST ) as $ps_f ) {
-		$ps_f->isDir() ? rmdir( $ps_f->getPathname() ) : unlink( $ps_f->getPathname() );
+	if ( defined( 'ESPCP_PRIVATE_DIR' ) ) {
+		ESPCP_T::ok( true, 'ESPCP_PRIVATE_DIR is set in wp-config.php: storage-setting tests skipped' );
+	} else {
+		$ps_old = Settings::get( 'storage.private_dir' );
+		$ps_up  = wp_get_upload_dir();
+		$ps_dir = $ps_up['basedir'] . '/espcp-test-private-' . wp_generate_password( 6, false );
+		Settings::update( array( 'storage.private_dir' => $ps_dir ) );
+		Settings::flush();
+		ESPCP_T::ok( \ESP\CoursePlatform\Support\Storage::ensure(), 'folder created inside uploads' );
+		ESPCP_T::ok( ! \ESP\CoursePlatform\Support\Storage::is_outside_webroot(), 'recognised as inside the website' );
+		ESPCP_T::eq( \ESP\CoursePlatform\Support\Storage::public_url(), rtrim( $ps_up['baseurl'], '/' ) . '/' . basename( $ps_dir ), 'browser URL worked out for the live check' );
+		ESPCP_T::eq( (string) file_get_contents( $ps_dir . '/.htaccess' ), \ESP\CoursePlatform\Support\Storage::HTACCESS, 'deny-all .htaccess written' );
+		file_put_contents( $ps_dir . '/.htaccess', "Require all denied\nDeny from all\n" );
+		\ESP\CoursePlatform\Support\Storage::ensure();
+		ESPCP_T::eq( (string) file_get_contents( $ps_dir . '/.htaccess' ), \ESP\CoursePlatform\Support\Storage::HTACCESS, 'old .htaccess upgraded' );
+		ESPCP_T::ok( is_dir( $ps_dir . '/keys' ) && is_dir( $ps_dir . '/hls' ), 'sub-folders created' );
+		Settings::update( array( 'storage.private_dir' => $ps_old ) );
+		Settings::flush();
+		foreach ( new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $ps_dir, \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::CHILD_FIRST ) as $ps_f ) {
+			$ps_f->isDir() ? rmdir( $ps_f->getPathname() ) : unlink( $ps_f->getPathname() );
+		}
+		rmdir( $ps_dir );
 	}
-	rmdir( $ps_dir );
 
 	/* ============================================================== Playback sessions */
 	ESPCP_T::group( 'Playback sessions' );
@@ -555,29 +559,38 @@ try {
 	$ml_title = get_post_field( 'post_title', $pA );
 	if ( ! function_exists( 'pll_languages_list' ) ) {
 		ESPCP_T::ok( ! \ESP\CoursePlatform\Support\I18n::multilingual() && \ESP\CoursePlatform\Frontend\Pages::id( 'checkout' ) === \ESP\CoursePlatform\Frontend\Pages::base_id( 'checkout' ) && $ml_title === Packages::get( $pA )['title'], 'without Polylang nothing changes' );
-		// Minimal Polylang stand-in: EN default + IT.
-		$GLOBALS['espcp_t_lang'] = 'en';
+		// Minimal Polylang stand-in: EN default + IT, translation groups kept in a global.
+		$GLOBALS['espcp_t_lang']   = 'en';
+		$GLOBALS['espcp_t_groups'] = array();
 		function pll_current_language( $f = 'slug' ) { return $GLOBALS['espcp_t_lang']; }
 		function pll_default_language( $f = 'slug' ) { return 'en'; }
 		function pll_languages_list( $a = array() ) { $f = $a['fields'] ?? 'slug'; return 'name' === $f ? array( 'English', 'Italiano' ) : ( 'locale' === $f ? array( 'en_US', 'it_IT' ) : array( 'en', 'it' ) ); }
 		function pll_translate_string( $s, $l ) { return ( 'it' === $l && 'Video packages' === $s ) ? 'Pacchetti video' : $s; }
-		$ml = \ESP\CoursePlatform\Support\I18n::class;
-		$ml::save_post_texts( $pA, array( 'it' => array( 'title' => 'Pacchetto <b>A</b>', 'excerpt' => 'Breve', 'content' => '<p>Testo</p><script>x</script>' ) ) );
-		$ml::save_post_texts( $v1, array( 'it' => array( 'title' => 'Lezione uno', 'excerpt' => '', 'content' => '' ) ) );
-		ESPCP_T::ok( ! isset( apply_filters( 'pll_get_post_types', array( 'cp_package' => 1, 'cp_video' => 1 ), true )['cp_package'] ), 'packages stay one record (Polylang does not copy them)' );
-		ESPCP_T::eq( Packages::get( $pA )['title'], $ml_title, 'EN shows the default title' );
+		function pll_is_translated_post_type( $t ) { return in_array( $t, array( 'cp_package', 'cp_video' ), true ); }
+		function pll_get_post( $id, $l ) { return $GLOBALS['espcp_t_groups'][ $id ][ $l ] ?? false; }
+		$ml_tr = static function ( int $en, array $args ) use ( &$cleanup ) {
+			$it = (int) wp_insert_post( $args + array( 'post_status' => 'publish', 'post_type' => get_post_type( $en ) ) );
+			$cleanup['posts'][] = $it;
+			$GLOBALS['espcp_t_groups'][ $en ] = $GLOBALS['espcp_t_groups'][ $it ] = array( 'en' => $en, 'it' => $it );
+			return $it;
+		};
+		$pA_it = $ml_tr( $pA, array( 'post_title' => 'Pacchetto A', 'post_excerpt' => 'Breve' ) );
+		$v1_it = $ml_tr( $v1, array( 'post_title' => 'Lezione uno' ) );
+		ESPCP_T::eq( Packages::canonical( $pA_it ), $pA, 'Italian package (made with +) points to the English one' );
+		ESPCP_T::eq( Packages::get( $pA )['title'], $ml_title, 'EN shows the English title' );
+		ESPCP_T::eq( Packages::get( $pA_it )['id'], $pA, 'orders and access use the English package' );
+		ESPCP_T::eq( Packages::get( $pA_it )['price_minor'], (int) get_post_meta( $pA, '_cp_price_minor', true ), 'price shared by every language' );
+		ESPCP_T::eq( Packages::videos( $pA_it ), Packages::videos( $pA ), 'same video list in every language' );
 		$GLOBALS['espcp_t_lang'] = 'it';
-		ESPCP_T::eq( Packages::get( $pA )['title'], 'Pacchetto A', 'IT shows the Italian title (tags stripped)' );
+		ESPCP_T::eq( Packages::get( $pA )['title'], 'Pacchetto A', 'IT shows the Italian package title' );
 		ESPCP_T::eq( Packages::get( $pA )['excerpt'], 'Breve', 'IT short description' );
-		ESPCP_T::ok( false === strpos( $ml::content( $pA ), '<script' ) && false !== strpos( $ml::content( $pA ), 'Testo' ), 'IT description saved safely' );
 		ESPCP_T::eq( Packages::videos( $pA )[0]['title'] ?? '', 'Lezione uno', 'IT video title in the package list' );
-		ESPCP_T::eq( Packages::get( $pA )['price_minor'], (int) get_post_meta( $pA, '_cp_price_minor', true ), 'price shared by every language' );
-		ESPCP_T::eq( $ml::with_lang( 'it', static fn() => __( 'Video packages', 'esp-course-platform' ) ), 'Pacchetti video', 'labels translated in the customer language (emails, PDF)' );
+		ESPCP_T::eq( Packages::videos( $pA )[0]['id'] ?? 0, $v1, 'video list still plays the English video file' );
+		ESPCP_T::eq( \ESP\CoursePlatform\Media\Assets::current( $v1_it )['id'] ?? 0, \ESP\CoursePlatform\Media\Assets::current( $v1 )['id'] ?? -1, 'Italian video uses the English video file' );
+		ESPCP_T::eq( \ESP\CoursePlatform\Support\I18n::with_lang( 'it', static fn() => __( 'Video packages', 'esp-course-platform' ) ), 'Pacchetti video', 'labels translated in the customer language (emails, PDF)' );
 		$GLOBALS['espcp_t_lang'] = 'en';
-		ESPCP_T::eq( get_the_title( $v1 ), get_post_field( 'post_title', $v1 ), 'EN video title unchanged' );
-		ESPCP_T::ok( in_array( 'Log in to watch your courses', $ml::strings(), true ), 'front-end labels listed for Languages → Translations' );
-		delete_post_meta( $pA, $ml::META );
-		delete_post_meta( $v1, $ml::META );
+		$GLOBALS['espcp_t_groups'] = array();
+		ESPCP_T::ok( in_array( 'Log in to watch your courses', \ESP\CoursePlatform\Support\I18n::strings(), true ), 'front-end labels listed for Languages → Translations' );
 	} else {
 		ESPCP_T::ok( true, 'Polylang is active: multilingual stand-in tests skipped' );
 	}

@@ -31,9 +31,24 @@ final class PackageEditor {
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
 	}
 
-	public static function boxes(): void {
+	public static function boxes( \WP_Post $post ): void {
+		if ( ! Packages::is_canonical( $post->ID ) ) {
+			// Polylang translation: price, videos and access are shared with the English package.
+			add_meta_box( 'espcp-pkg-shared', __( 'Price, videos and access', 'esp-course-platform' ), array( self::class, 'shared_box' ), 'cp_package', 'side', 'high' );
+			return;
+		}
 		add_meta_box( 'espcp-pkg-videos', __( 'Videos in this package', 'esp-course-platform' ), array( self::class, 'videos_box' ), 'cp_package', 'normal', 'high' );
 		add_meta_box( 'espcp-pkg-pricing', __( 'Price and access', 'esp-course-platform' ), array( self::class, 'pricing_box' ), 'cp_package', 'side', 'high' );
+	}
+
+	public static function shared_box( \WP_Post $post ): void {
+		$main = Packages::canonical( $post->ID );
+		$p    = Packages::get( $main );
+		echo '<p>' . esc_html__( 'This is a translation. Price, access period, visibility and the video list are shared with the main package, so customers get the same access in every language.', 'esp-course-platform' ) . '</p>';
+		if ( $p ) {
+			echo '<p><strong>' . esc_html( Money::format( (int) $p['charge_minor'], $p['currency'] ) ) . '</strong> · ' . esc_html( Dates::label( (int) $p['duration_value'], $p['duration_unit'] ) ) . ' · ' . (int) count( Packages::videos( $main ) ) . ' ' . esc_html__( 'videos', 'esp-course-platform' ) . '</p>';
+		}
+		echo '<p><a class="button" href="' . esc_url( (string) get_edit_post_link( $main ) ) . '">' . esc_html__( 'Edit price and videos on the main package', 'esp-course-platform' ) . '</a></p>';
 	}
 
 	public static function pricing_box( \WP_Post $post ): void {

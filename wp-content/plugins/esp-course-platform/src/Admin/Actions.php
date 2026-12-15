@@ -104,7 +104,7 @@ final class Actions {
 	}
 
 	public static function grant_form(): void {
-		$packages = get_posts( array( 'post_type' => 'cp_package', 'post_status' => array( 'publish', 'draft', 'private' ), 'numberposts' => 200, 'orderby' => 'title', 'order' => 'ASC' ) );
+		$packages = array_map( 'get_post', \ESP\CoursePlatform\Access\Packages::ids( array( 'publish', 'draft', 'private' ) ) ); // One per package (not each translation).
 		?>
 		<div class="postbox espcp-grant"><div class="inside">
 			<h2><?php esc_html_e( 'Grant complimentary access', 'esp-course-platform' ); ?></h2>

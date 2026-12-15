@@ -497,4 +497,3 @@ body.espcp-page .esp-prose { max-width: var(--esp-max, 1280px); }
 	/* iOS Safari zooms the page when a focused field is smaller than 16px. */
 	.espcp input, .espcp select, .espcp textarea { font-size: 16px !important; }
 }
-.espcp-pkgpage__title { margin: 6px 0 24px; }
