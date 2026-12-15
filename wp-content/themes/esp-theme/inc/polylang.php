@@ -166,3 +166,108 @@ function esp_languages() {
 	}
 	return $out;
 }
+
+/*
+ * ---------------------------------------------------------------------------
+ * Fixed theme labels (cookie banner, form messages, buttons, …).
+ * Every __( '…', 'esp' ) string of the theme is listed in Languages →
+ * Translations (group "ESP theme") and translated there for each language.
+ * ---------------------------------------------------------------------------
+ */
+
+/**
+ * All translatable theme strings, found by scanning the theme's PHP files.
+ *
+ * @return string[]
+ */
+function esp_pll_theme_strings() {
+	$found = array();
+	$it    = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( ESP_DIR, FilesystemIterator::SKIP_DOTS ) );
+	$q     = "'((?:[^'\\\\]|\\\\.)*)'";
+	$re    = array(
+		'/\b(?:__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)\(\s*' . $q . '\s*,\s*\'esp\'\s*\)/',
+		'/\b(?:_x|_ex|esc_html_x|esc_attr_x)\(\s*' . $q . '\s*,\s*' . $q . '\s*,\s*\'esp\'\s*\)/',
+		'/\b_n\(\s*' . $q . '\s*,\s*' . $q . '\s*,[^;]*?\'esp\'\s*\)/',
+	);
+	foreach ( $it as $file ) {
+		if ( 'php' !== $file->getExtension() || false !== strpos( $file->getPathname(), '/node_modules/' ) ) {
+			continue;
+		}
+		$src = (string) file_get_contents( $file->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		foreach ( $re as $i => $pattern ) {
+			if ( preg_match_all( $pattern, $src, $m ) ) {
+				foreach ( $m[1] as $s ) {
+					$found[] = str_replace( array( "\\'", '\\\\' ), array( "'", '\\' ), $s );
+				}
+				if ( 2 === $i ) {
+					foreach ( $m[2] as $s ) {
+						$found[] = str_replace( array( "\\'", '\\\\' ), array( "'", '\\' ), $s );
+					}
+				}
+			}
+		}
+	}
+	$found = array_values( array_unique( array_filter( $found, 'strlen' ) ) );
+	sort( $found );
+	return $found;
+}
+
+/**
+ * Register the strings on Polylang's Translations screen.
+ */
+add_action(
+	'admin_init',
+	function () {
+		if ( ! function_exists( 'pll_register_string' ) || empty( $_GET['page'] ) || 'mlang_strings' !== $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		foreach ( esp_pll_theme_strings() as $s ) {
+			pll_register_string( wp_html_excerpt( $s, 40, '…' ), $s, 'ESP theme', strlen( $s ) > 80 );
+		}
+	}
+);
+
+/**
+ * Use the Polylang translation of a theme string on the front end
+ * (also in AJAX/REST answers such as form messages). Admin screens stay in
+ * the editor's own language.
+ */
+function esp_pll_translate( $translation, $text ) {
+	if ( ! function_exists( 'pll__' ) || ! did_action( 'pll_language_defined' ) || ( is_admin() && ! wp_doing_ajax() ) ) {
+		return $translation;
+	}
+	$t = pll__( $text );
+	return ( $t !== $text ) ? $t : $translation;
+}
+add_filter( 'gettext_esp', 'esp_pll_translate', 10, 2 );
+add_filter(
+	'gettext_with_context_esp',
+	function ( $translation, $text ) {
+		return esp_pll_translate( $translation, $text );
+	},
+	10,
+	2
+);
+add_filter(
+	'ngettext_esp',
+	function ( $translation, $single, $plural, $number ) {
+		return esp_pll_translate( $translation, 1 === (int) $number ? $single : $plural );
+	},
+	10,
+	4
+);
+
+/**
+ * Contact Form 7 submissions arrive over the REST API without a language,
+ * so accept courses of every language in the "Course of interest" check.
+ */
+add_action(
+	'pre_get_posts',
+	function ( $q ) {
+		$route = isset( $GLOBALS['wp']->query_vars['rest_route'] ) ? (string) $GLOBALS['wp']->query_vars['rest_route'] : '';
+		if ( '' !== $route && false !== strpos( $route, '/contact-form-7/' ) && 'esp_course' === $q->get( 'post_type' ) ) {
+			$q->set( 'lang', '' );
+		}
+	},
+	0
+);

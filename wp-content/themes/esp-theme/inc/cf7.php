@@ -26,14 +26,69 @@ function esp_cf7_active() {
 }
 
 /**
- * ID of the seeded application form (0 when missing).
+ * Is this ID a usable Contact Form 7 form?
+ */
+function esp_cf7_valid_form( $id ) {
+	$id = (int) $id;
+	return $id && 'wpcf7_contact_form' === get_post_type( $id ) && 'trash' !== get_post_status( $id );
+}
+
+/**
+ * ID of the seeded (default language) application form (0 when missing).
+ */
+function esp_cf7_main_form_id() {
+	$id = (int) get_option( 'esp_cf7_apply_form' );
+	return esp_cf7_valid_form( $id ) ? $id : 0;
+}
+
+/**
+ * Application form for the current language: ESP Settings → Application form
+ * (saved per language with Polylang), else the seeded form.
  */
 function esp_cf7_form_id() {
-	$id = (int) get_option( 'esp_cf7_apply_form' );
-	if ( $id && 'wpcf7_contact_form' === get_post_type( $id ) && 'trash' !== get_post_status( $id ) ) {
-		return $id;
+	$chosen = function_exists( 'esp_opt' ) ? (int) esp_opt( 'apply_form' ) : 0;
+	return esp_cf7_valid_form( $chosen ) ? $chosen : esp_cf7_main_form_id();
+}
+
+/**
+ * Every form used as the application form, in any language.
+ *
+ * @return int[]
+ */
+function esp_cf7_all_form_ids() {
+	$ids   = array( esp_cf7_main_form_id(), (int) get_option( 'options_apply_form' ) );
+	$langs = function_exists( 'pll_languages_list' ) ? (array) pll_languages_list( array( 'fields' => 'slug' ) ) : array();
+	foreach ( $langs as $slug ) {
+		$ids[] = (int) get_option( 'options_' . sanitize_key( $slug ) . '_apply_form' );
 	}
-	return 0;
+	return array_values( array_unique( array_filter( $ids, 'esp_cf7_valid_form' ) ) );
+}
+
+/**
+ * Choices for ESP Settings → Application form.
+ *
+ * @return array<string,string>
+ */
+function esp_cf7_form_choices() {
+	$choices = array( '' => __( 'Default application form', 'esp' ) );
+	if ( ! esp_cf7_active() ) { // Fields are built before CF7 registers its post type, so query by name.
+		return $choices;
+	}
+	$forms = get_posts(
+		array(
+			'post_type'        => 'wpcf7_contact_form',
+			'post_status'      => 'publish',
+			'posts_per_page'   => 100,
+			'orderby'          => 'title',
+			'order'            => 'ASC',
+			'suppress_filters' => true,
+			'lang'             => '',
+		)
+	);
+	foreach ( $forms as $f ) {
+		$choices[ (string) $f->ID ] = $f->post_title . ' (#' . $f->ID . ')';
+	}
+	return $choices;
 }
 
 /**
@@ -110,7 +165,7 @@ function esp_cf7_setup() {
 	if ( ! esp_cf7_active() ) {
 		return 0;
 	}
-	$id = esp_cf7_form_id();
+	$id = esp_cf7_main_form_id();
 	if ( $id ) {
 		return $id;
 	}
@@ -187,7 +242,7 @@ add_action( 'admin_init', 'esp_cf7_setup' );
  * Is this the ESP application form?
  */
 function esp_cf7_is_apply( $contact_form ) {
-	return $contact_form && (int) $contact_form->id() === esp_cf7_form_id();
+	return $contact_form && in_array( (int) $contact_form->id(), esp_cf7_all_form_ids(), true );
 }
 
 /**
@@ -385,7 +440,7 @@ add_filter(
 	'wpcf7_autop_or_not',
 	function ( $autop ) {
 		$form = class_exists( 'WPCF7_ContactForm' ) ? WPCF7_ContactForm::get_current() : null;
-		if ( $form && (int) $form->id() === esp_cf7_form_id() ) {
+		if ( $form && esp_cf7_is_apply( $form ) ) {
 			return false;
 		}
 		return $autop;
@@ -398,7 +453,7 @@ add_filter(
  * so edits made in Contact → Contact Forms are never overwritten.
  */
 function esp_cf7_migrate() {
-	$id = esp_cf7_form_id();
+	$id = esp_cf7_main_form_id(); // Never the translated copies.
 	if ( ! $id || ! function_exists( 'wpcf7_contact_form' ) ) {
 		return;
 	}

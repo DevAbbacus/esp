@@ -230,8 +230,9 @@ function esp_paras( $text, $class = '' ) {
  */
 function esp_opt( $name ) {
 	static $cache = array();
-	if ( array_key_exists( $name, $cache ) ) {
-		return $cache[ $name ];
+	$key = ( function_exists( 'esp_pll_options_id' ) ? esp_pll_options_id() : 'options' ) . '|' . $name; // Per language (Polylang).
+	if ( array_key_exists( $key, $cache ) ) {
+		return $cache[ $key ];
 	}
 	if ( esp_has_scf() ) {
 		$value = get_field( $name, 'option' );
@@ -251,7 +252,7 @@ function esp_opt( $name ) {
 			$value = $vals[ $name ];
 		}
 	}
-	$cache[ $name ] = $value;
+	$cache[ $key ] = $value;
 	return $value;
 }
 

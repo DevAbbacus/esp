@@ -75,6 +75,12 @@ function esp_options_schema() {
 
 		// Forms & privacy.
 		'apply_recipient'     => array( 'type' => 'email', 'label' => 'Application recipient email', 'instructions' => 'Applications are saved under "Applications" and emailed here.' ),
+		'apply_form'          => array(
+			'type'         => 'select',
+			'label'        => 'Application form (Contact Form 7)',
+			'instructions' => 'Form shown on the Apply page in this language. For another language: Contact → Contact Forms → Duplicate the application form, translate its labels, messages and mail, then choose it here while that language is selected. Applications from every chosen form are saved and emailed the same way.',
+			'choices'      => function_exists( 'esp_cf7_form_choices' ) ? esp_cf7_form_choices() : array( '' => 'Default application form' ),
+		),
 		'cookie_text'         => array( 'type' => 'textarea', 'label' => 'Cookie notice text' ),
 	);
 }
